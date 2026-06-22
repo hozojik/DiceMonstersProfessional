@@ -1,0 +1,260 @@
+@charset "UTF-8";
+
+body{
+    background:
+        linear-gradient(
+            rgba(0,0,0,.45),
+            rgba(0,0,0,.45)
+        ),
+        url("../images/loginRegisterDesign/default.png");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+
+    color:white;
+    font-family:sans-serif;
+
+    margin:0;
+    padding:20px;
+}
+
+h1{
+
+    text-align:center;
+
+    color:#f3c95f;
+
+    font-size:48px;
+
+    margin-bottom:20px;
+
+    text-shadow:
+        0 0 10px rgba(255,210,100,.5);
+}
+
+.gold-area{
+
+    width:400px;
+
+    margin:20px auto;
+
+    padding:15px;
+
+    text-align:center;
+
+    font-size:28px;
+
+    font-weight:bold;
+
+    color:#ffd86b;
+
+    background:
+        rgba(0,0,0,.55);
+
+    border:
+        2px solid #d8b15c;
+
+    border-radius:15px;
+}
+
+.market-box{
+
+    width:90%;
+
+    max-width:1200px;
+
+    margin:30px auto;
+
+    padding:20px;
+
+    background:
+        rgba(255,255,255,.12);
+
+    border:
+        1px solid rgba(255,255,255,.25);
+
+    border-radius:20px;
+
+    box-shadow:
+        0 4px 15px rgba(0,0,0,.35);
+}
+
+.market-table{
+
+    width:100%;
+
+    border-collapse:collapse;
+}
+
+.market-table th{
+
+    background:
+        linear-gradient(
+            #1e3557,
+            #101b2f
+        );
+
+    padding:15px;
+
+    font-size:20px;
+}
+
+.market-table td{
+
+    padding:14px;
+
+    text-align:center;
+
+    border-top:
+        1px solid rgba(255,255,255,.15);
+}
+
+.market-table tr:hover{
+
+    background:
+        rgba(255,255,255,.06);
+}
+
+.price{
+
+    color:#ffd86b;
+
+    font-size:22px;
+
+    font-weight:bold;
+}
+
+.game-btn{
+
+    padding:10px 20px;
+
+    border:none;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+    color:white;
+
+    background:
+        linear-gradient(
+            180deg,
+            #8a6a2f,
+            #5d4317
+        );
+
+    border:
+        2px solid #d8b15c;
+
+    transition:.2s;
+}
+
+.game-btn:hover{
+
+    transform:scale(1.05);
+}
+
+.menu-area{
+
+    text-align:center;
+
+    margin-top:30px;
+}
+
+.menu-area form{
+
+    display:inline-block;
+
+    margin:0 10px;
+}
+
+.confirm-row{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    padding:15px;
+
+    margin:10px 0;
+
+    font-size:22px;
+
+    border-bottom:
+        1px solid rgba(255,255,255,.15);
+}
+
+.market-input{
+
+    width:250px;
+
+    padding:10px;
+
+    font-size:18px;
+
+    border-radius:10px;
+
+    border:none;
+
+    text-align:center;
+}
+
+.market-box p{
+
+    font-size:22px;
+
+    text-align:center;
+
+    margin:15px 0;
+}
+
+.menu-area{
+
+    text-align:center;
+}
+
+/* =========================
+   共通リンクボタン
+========================= */
+
+.game-link{
+
+    display:inline-block;
+
+    padding:12px 24px;
+
+    margin:5px;
+
+    text-decoration:none;
+
+    color:white;
+
+    font-weight:bold;
+
+    background:
+        linear-gradient(
+            180deg,
+            #8a6a2f,
+            #5d4317
+        );
+
+    border:
+        2px solid #d8b15c;
+
+    border-radius:12px;
+
+    transition:.2s;
+}
+
+.game-link:hover{
+
+    transform:scale(1.05);
+
+    box-shadow:
+        0 0 10px rgba(255,215,120,.5);
+}
+

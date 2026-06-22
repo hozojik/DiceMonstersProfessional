@@ -1,0 +1,124 @@
+body{
+    background:#111;
+    color:white;
+    text-align:center;
+    font-family:Meiryo;
+    margin-top:150px;
+}
+
+.loading{
+    font-size:40px;
+    font-weight:bold;
+    color:gold;
+    animation:flash 1s infinite;
+}
+
+.sub{
+    margin-top:20px;
+    font-size:20px;
+}
+
+@keyframes flash{
+
+    0%{
+        transform:scale(1);
+    }
+
+    50%{
+        transform:scale(1.2);
+    }
+
+    100%{
+        transform:scale(1);
+    }
+}
+
+.result-box img{
+    width:250px;
+    height:250px;
+    object-fit:contain;
+
+    animation:appear 0.8s ease;
+}
+
+@keyframes appear{
+
+    0%{
+        transform:scale(0);
+    }
+
+    100%{
+        transform:scale(1);
+    }
+}
+
+.rare{
+    color:gold;
+    font-weight:bold;
+    font-size:32px;
+
+    animation:flashRare 0.8s infinite;
+}
+
+@keyframes flashRare{
+
+    0%{
+        color:gold;
+    }
+
+    50%{
+        color:red;
+    }
+
+    100%{
+        color:gold;
+    }
+}
+
+.rare{
+    color:gold;
+    font-weight:bold;
+    font-size:32px;
+    animation:rareFlash 0.7s infinite;
+}
+
+@keyframes rareFlash{
+    0%{
+        color:gold;
+    }
+    50%{
+        color:red;
+    }
+    100%{
+        color:gold;
+    }
+}
+
+.legend{
+    background:
+    radial-gradient(circle,
+    #552200,
+    #111111);
+}
+
+.rare{
+    color:gold;
+    font-weight:bold;
+    font-size:24px;
+    animation:flashRare 0.8s infinite;
+}
+
+@keyframes flashRare{
+
+    0%{
+        color:gold;
+    }
+
+    50%{
+        color:red;
+    }
+
+    100%{
+        color:gold;
+    }
+}

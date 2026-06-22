@@ -1,0 +1,399 @@
+@charset "UTF-8";
+
+@charset "UTF-8";
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	font-family: "Yu Gothic", "Meiryo", sans-serif;
+	color: #ffffff;
+	background:
+		radial-gradient(circle at top, #333333 0%, #191919 50%, #050505 100%);
+}
+
+.result-screen {
+	min-height: 100vh;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 35px;
+}
+
+.result-card {
+	width: 1050px;
+	padding: 35px 45px;
+	border-radius: 24px;
+	background: rgba(5, 5, 5, 0.93);
+	text-align: center;
+}
+
+.result-card.victory {
+	border: 2px solid #ffd700;
+	box-shadow:
+		0 0 25px rgba(255, 215, 0, 0.8),
+		inset 0 0 25px rgba(255, 215, 0, 0.12);
+}
+
+.result-card.defeat {
+	border: 2px solid #ff4b4b;
+	box-shadow:
+		0 0 25px rgba(255, 0, 0, 0.75),
+		inset 0 0 25px rgba(255, 0, 0, 0.12);
+}
+
+.result-title {
+	font-size: 56px;
+	font-weight: bold;
+	letter-spacing: 5px;
+	line-height: 1;
+}
+
+.victory-title {
+	color: #ffe066;
+	text-shadow:
+		0 0 10px #ffd700,
+		0 0 25px #ffb300,
+		0 0 45px #ff9900;
+}
+
+.defeat-title {
+	color: #ff8a8a;
+	text-shadow:
+		0 0 10px #ff0000,
+		0 0 25px #aa0000,
+		0 0 45px #660000;
+}
+
+.result-subtitle {
+	font-size: 42px;
+	font-weight: bold;
+	margin-top: 10px;
+}
+
+.victory-subtitle {
+	color: #ffd700;
+	text-shadow: 0 0 15px #ffd700;
+}
+
+.defeat-subtitle {
+	color: #ff4b4b;
+	text-shadow: 0 0 15px #ff0000;
+}
+
+.result-message {
+	margin: 15px 0 25px;
+	font-size: 18px;
+	font-weight: bold;
+	color: #eeeeee;
+}
+
+.result-main-area {
+	display: grid;
+	grid-template-columns: 220px 1fr 220px;
+	gap: 35px;
+	align-items: center;
+}
+
+.monster-card {
+	min-height: 340px;
+	padding: 18px;
+	border-radius: 14px;
+	background: rgba(0, 0, 0, 0.68);
+	text-align: left;
+}
+
+.player-card {
+	border: 1px solid #3399ff;
+	box-shadow: 0 0 14px rgba(51, 153, 255, 0.5);
+}
+
+.enemy-card {
+	border: 1px solid #ff4b4b;
+	box-shadow: 0 0 14px rgba(255, 75, 75, 0.5);
+}
+
+.monster-card h2 {
+	margin: 0 0 12px;
+	font-size: 17px;
+	text-align: center;
+}
+
+.player-card h2 {
+	color: #3399ff;
+}
+
+.enemy-card h2 {
+	color: #ff4b4b;
+}
+
+.monster-img {
+	width: 100%;
+	height: 165px;
+	object-fit: contain;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 10px;
+	background: rgba(0, 0, 0, 0.75);
+}
+
+.monster-info {
+	margin-top: 14px;
+	font-size: 15px;
+	font-weight: bold;
+}
+
+.monster-info p {
+	margin: 8px 0;
+}
+
+.monster-name {
+	font-size: 18px;
+}
+
+.hp-bar {
+	width: 100%;
+	height: 12px;
+	border-radius: 20px;
+	background: #222222;
+	border: 1px solid #666666;
+	overflow: hidden;
+	margin: 8px 0;
+}
+
+.hp-fill {
+	height: 100%;
+	background: linear-gradient(90deg, #00cc44, #66ff66);
+	border-radius: 20px;
+}
+
+.center-result {
+	min-height: 340px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.reward-area {
+	display: flex;
+	justify-content: center;
+	gap: 22px;
+	margin-bottom: 20px;
+}
+
+.reward-box {
+	width: 170px;
+	padding: 18px;
+	border-radius: 12px;
+	background:
+		linear-gradient(145deg, rgba(70, 55, 0, 0.75), rgba(10, 10, 10, 0.95));
+	border: 1px solid #ffd700;
+	box-shadow:
+		0 0 16px rgba(255, 215, 0, 0.6),
+		inset 0 0 12px rgba(255, 215, 0, 0.15);
+}
+
+.reward-label {
+	font-size: 18px;
+	font-weight: bold;
+	color: #ffe066;
+	margin-bottom: 8px;
+}
+
+.reward-value {
+	font-size: 32px;
+	font-weight: bold;
+	color: #fff3a0;
+	text-shadow: 0 0 12px #ffd700;
+}
+
+.levelup-box {
+	width: 390px;
+	padding: 18px;
+	margin: 5px 0 20px;
+	border-radius: 14px;
+	background: rgba(255, 215, 0, 0.1);
+	border: 1px solid #ffd700;
+	box-shadow: 0 0 18px rgba(255, 215, 0, 0.55);
+}
+
+.levelup-title {
+	font-size: 20px;
+	font-weight: bold;
+	color: #ffd700;
+	margin-bottom: 8px;
+}
+
+.levelup-text {
+	font-size: 27px;
+	font-weight: bold;
+}
+
+.drop-box {
+	width: 430px;
+	padding: 15px 20px;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid #ffd700;
+}
+
+.drop-box h2 {
+	margin: 0 0 10px;
+	font-size: 20px;
+	color: #ffffff;
+}
+
+.drop-box ul {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	display: flex;
+	justify-content: center;
+	gap: 15px;
+	flex-wrap: wrap;
+}
+
+.drop-box li {
+	padding: 8px 13px;
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.1);
+	font-weight: bold;
+}
+
+.no-drop {
+	color: #bbbbbb;
+	font-weight: bold;
+}
+
+.defeat-advice {
+	width: 430px;
+	padding: 35px 25px;
+	border-radius: 16px;
+	background: rgba(80, 0, 0, 0.35);
+	border: 1px solid #ff3333;
+	box-shadow:
+		0 0 18px rgba(255, 0, 0, 0.5),
+		inset 0 0 18px rgba(255, 0, 0, 0.15);
+}
+
+.sword-icon {
+	font-size: 42px;
+	margin-bottom: 15px;
+}
+
+.defeat-advice p {
+	font-size: 21px;
+	line-height: 1.8;
+	font-weight: bold;
+	color: #ffdede;
+	margin: 0;
+}
+
+.button-area {
+	display: flex;
+	justify-content: center;
+	gap: 22px;
+	margin-top: 32px;
+	flex-wrap: wrap;
+}
+
+button {
+	border: none;
+	cursor: pointer;
+	font-family: inherit;
+	font-weight: bold;
+	transition: 0.2s;
+}
+
+.main-button {
+	width: 210px;
+	padding: 15px 18px;
+	border-radius: 10px;
+	background: #ffd700;
+	color: #111111;
+	font-size: 18px;
+	box-shadow: 0 0 16px rgba(255, 215, 0, 0.6);
+}
+
+.main-button:hover {
+	transform: translateY(-3px);
+	background: #ffea4d;
+	box-shadow: 0 0 25px rgba(255, 215, 0, 0.9);
+}
+
+.result-card.defeat .main-button {
+	background: #ff3333;
+	color: #ffffff;
+	box-shadow: 0 0 16px rgba(255, 0, 0, 0.65);
+}
+
+.result-card.defeat .main-button:hover {
+	background: #ff6666;
+	box-shadow: 0 0 25px rgba(255, 0, 0, 0.9);
+}
+
+.sub-button {
+	width: 190px;
+	padding: 15px 18px;
+	border-radius: 10px;
+	background: linear-gradient(#333333, #111111);
+	color: #ffffff;
+	border: 1px solid #777777;
+	font-size: 16px;
+}
+
+.sub-button:hover {
+	transform: translateY(-3px);
+	background: #444444;
+}
+
+@media screen and (max-width: 900px) {
+
+	.result-card {
+		width: 96%;
+		padding: 28px 20px;
+	}
+
+	.result-title {
+		font-size: 38px;
+	}
+
+	.result-subtitle {
+		font-size: 32px;
+	}
+
+	.result-main-area {
+		grid-template-columns: 1fr;
+	}
+
+	.monster-card {
+		width: 100%;
+		max-width: 320px;
+		margin: 0 auto;
+	}
+
+	.reward-area {
+		flex-direction: column;
+	}
+
+	.reward-box,
+	.levelup-box,
+	.drop-box,
+	.defeat-advice {
+		width: 100%;
+	}
+
+	.button-area {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.main-button,
+	.sub-button {
+		width: 100%;
+		max-width: 320px;
+	}
+}

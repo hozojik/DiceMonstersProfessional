@@ -1,0 +1,352 @@
+@charset "UTF-8";
+
+body {
+	background:
+		linear-gradient(rgba(0, 0, 0, 0.50),
+			rgba(0, 0, 0, 0.50)),
+		url("../images/gacha/gacha_bg.png");
+
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+
+	font-family: sans-serif;
+	color: white;
+
+	margin: 0;
+	padding: 30px;
+
+	text-align: center;
+
+	min-height: 100vh;
+	box-sizing: border-box;
+}
+
+/* タイトル */
+
+h1 {
+	font-size: 48px;
+
+	margin-bottom: 30px;
+
+	color: #ffd54f;
+
+	text-shadow:
+		0 0 10px rgba(255, 213, 79, 0.8),
+		0 0 25px rgba(255, 213, 79, 0.5);
+}
+
+/* 単発結果 */
+
+.result-box {
+	max-width: 700px;
+
+	margin: 0 auto;
+
+	padding: 30px;
+
+	background: rgba(255, 255, 255, 0.12);
+
+	border: 1px solid rgba(255, 255, 255, 0.25);
+
+	border-radius: 20px;
+
+	backdrop-filter: blur(8px);
+
+	box-shadow:
+		0 0 25px rgba(0, 0, 0, 0.4);
+
+	animation: resultAppear .5s ease;
+}
+
+@keyframes resultAppear {
+	from {
+		opacity: 0;
+		transform: translateY(20px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.monster-image-area {
+	margin-bottom: 20px;
+}
+
+.result-box img {
+	width: 280px;
+	height: 280px;
+
+	object-fit: contain;
+
+	display: block;
+
+	margin: 0 auto;
+
+	filter:
+		drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 35px rgba(255, 215, 0, 0.3));
+}
+
+.result-name {
+	font-size: 36px;
+
+	font-weight: bold;
+
+	margin-bottom: 20px;
+
+	text-shadow:
+		0 0 12px rgba(255, 255, 255, 0.35);
+}
+
+.status-grid {
+	display: flex;
+	flex-direction: column;
+
+	gap: 10px;
+
+	margin-top: 20px;
+}
+
+.status-row {
+	display: flex;
+
+	justify-content: space-between;
+
+	align-items: center;
+
+	padding: 14px 18px;
+
+	background: rgba(255, 255, 255, 0.08);
+
+	border-radius: 10px;
+}
+
+.status-label {
+	color: #ffd54f;
+
+	font-weight: bold;
+}
+
+.gender-male {
+	color: deepskyblue;
+	font-weight: bold;
+}
+
+.gender-female {
+	color: hotpink;
+	font-weight: bold;
+}
+
+/* レア演出 */
+
+.rare-message {
+	color: gold;
+
+	font-weight: bold;
+
+	font-size: 42px;
+
+	margin-bottom: 25px;
+
+	animation: rareFlash .8s infinite;
+}
+
+.card-rank-star3 {
+	color: gold;
+
+	font-weight: bold;
+
+	font-size: 20px;
+
+	animation: rareFlash .8s infinite;
+}
+
+@keyframes rareFlash {
+	0% {
+		color: gold;
+
+		text-shadow:
+			0 0 10px gold,
+			0 0 20px gold;
+	}
+
+	50% {
+		color: red;
+
+		text-shadow:
+			0 0 10px red,
+			0 0 20px red;
+	}
+
+	100% {
+		color: gold;
+
+		text-shadow:
+			0 0 10px gold,
+			0 0 20px gold;
+	}
+}
+
+/* 10連結果 */
+
+.result-grid {
+	max-width: 1300px;
+
+	margin: 0 auto;
+
+	display: grid;
+
+	grid-template-columns:
+		repeat(auto-fit, minmax(220px, 1fr));
+
+	gap: 20px;
+}
+
+.monster-card-result {
+	background: rgba(255, 255, 255, 0.12);
+
+	border: 1px solid rgba(255, 255, 255, 0.25);
+
+	border-radius: 18px;
+
+	padding: 18px;
+
+	backdrop-filter: blur(8px);
+
+	box-shadow:
+		0 0 15px rgba(0, 0, 0, 0.3);
+
+	transition: .25s;
+}
+
+.monster-card-result:hover {
+	transform: translateY(-5px);
+
+	box-shadow:
+		0 0 25px rgba(255, 215, 0, 0.25);
+}
+
+.monster-card-result img {
+	width: 150px;
+	height: 150px;
+
+	object-fit: contain;
+
+	margin: 10px auto;
+
+	display: block;
+
+	filter:
+		drop-shadow(0 0 12px rgba(255, 255, 255, 0.25));
+}
+
+.card-rank {
+	font-size: 18px;
+
+	font-weight: bold;
+
+	color: #ffd54f;
+}
+
+.card-name {
+	font-size: 22px;
+
+	font-weight: bold;
+
+	margin: 10px 0;
+
+	min-height: 55px;
+
+	display: flex;
+
+	align-items: center;
+
+	justify-content: center;
+}
+
+.card-gender {
+	margin-top: 10px;
+
+	font-size: 18px;
+}
+
+.guarantee-slot {
+	margin-top: 15px;
+
+	padding: 8px;
+
+	background: rgba(255, 80, 80, 0.2);
+
+	border: 1px solid #ff6666;
+
+	border-radius: 8px;
+
+	color: #ffaaaa;
+
+	font-weight: bold;
+
+	font-size: 14px;
+}
+
+/* ボタン */
+
+.gacha-links {
+	margin-top: 40px;
+}
+
+.gacha-links a {
+	display: inline-block;
+
+	margin: 10px;
+
+	padding: 12px 24px;
+
+	text-decoration: none;
+
+	background: #8a6a2f;
+
+	border: 2px solid #d8b15c;
+
+	border-radius: 10px;
+
+	color: white;
+
+	font-weight: bold;
+
+	transition: .2s;
+}
+
+.gacha-links a:hover {
+	filter: brightness(1.15);
+
+	transform: translateY(-2px);
+}
+
+/* スマホ */
+
+@media (max-width: 768px) {
+	h1 {
+		font-size: 32px;
+	}
+
+	.result-name {
+		font-size: 26px;
+	}
+
+	.result-box img {
+		width: 220px;
+		height: 220px;
+	}
+
+	.monster-card-result img {
+		width: 120px;
+		height: 120px;
+	}
+
+	.card-name {
+		font-size: 18px;
+	}
+}

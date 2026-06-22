@@ -1,0 +1,501 @@
+@charset "UTF-8";
+
+*{
+    box-sizing:border-box;
+}
+
+html,
+body{
+    width:100%;
+    margin:0;
+    padding:0;
+    overflow-x:hidden;
+}
+
+body{
+    background:
+        linear-gradient(
+            rgba(0,0,0,.35),
+            rgba(0,0,0,.35)
+        ),
+        url("../images/loginRegisterDesign/default.png");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+
+    color:white;
+    font-family:sans-serif;
+
+    padding:20px;
+    min-height:100vh;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+/* 所持金 */
+
+.gold-area{
+    width:500px;
+    max-width:100%;
+
+    margin:20px auto;
+
+    text-align:center;
+
+    font-size:26px;
+    font-weight:bold;
+
+    color:#ffd54f;
+}
+
+/* 共通ボックス */
+
+.shop-box{
+    width:95%;
+    max-width:1500px;
+
+    margin:20px auto;
+    padding:20px;
+
+    background:rgba(255,255,255,.15);
+
+    border:1px solid rgba(255,255,255,.3);
+    border-radius:15px;
+
+    box-shadow:0 4px 15px rgba(0,0,0,.3);
+
+    overflow-x:auto;
+}
+
+/* テーブル */
+
+.shop-table{
+    width:100%;
+    min-width:1250px;
+
+    border-collapse:collapse;
+    table-layout:fixed;
+
+    color:white;
+}
+
+.shop-table th{
+    background:rgba(0,0,0,.35);
+    padding:12px;
+}
+
+.shop-table td{
+    padding:10px;
+    border-top:1px solid rgba(255,255,255,.2);
+}
+
+.shop-table th,
+.shop-table td{
+    text-align:center;
+    vertical-align:middle;
+}
+
+.shop-table tr:hover{
+    background:rgba(255,255,255,.08);
+}
+
+/* アイテム名 */
+.shop-table th:nth-child(1),
+.shop-table td:nth-child(1){
+    width:220px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+/* 種類 */
+.shop-table th:nth-child(2),
+.shop-table td:nth-child(2){
+    width:90px;
+}
+
+/* レア度 */
+.shop-table th:nth-child(3),
+.shop-table td:nth-child(3){
+    width:90px;
+}
+
+/* 効果 */
+.shop-table th:nth-child(4),
+.shop-table td:nth-child(4){
+    width:320px;
+    font-size:17px;
+}
+
+/* 価格 */
+.shop-table th:nth-child(5),
+.shop-table td:nth-child(5){
+    width:120px;
+}
+
+/* 売却価格 */
+.shop-table th:nth-child(6),
+.shop-table td:nth-child(6){
+    width:120px;
+}
+
+/* 所持数 */
+.shop-table th:nth-child(7),
+.shop-table td:nth-child(7){
+    width:100px;
+}
+
+/* 購入 */
+.shop-table th:nth-child(8),
+.shop-table td:nth-child(8){
+    width:240px;
+}
+
+/* フィルター */
+
+.filter-area{
+    text-align:center;
+    margin-bottom:20px;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+.filter-area form{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:8px;
+
+    margin:5px;
+}
+
+.filter-area select{
+    height:38px;
+    padding:0 10px;
+
+    border:none;
+    border-radius:8px;
+
+    font-size:15px;
+}
+
+/* ボタン */
+
+.game-btn{
+    padding:8px 18px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+    font-weight:bold;
+    color:white;
+
+    background:
+        linear-gradient(
+            180deg,
+            #8a6a2f,
+            #5d4317
+        );
+
+    border:2px solid #d8b15c;
+}
+
+.game-btn:hover{
+    transform:scale(1.05);
+}
+
+/* リンクボタン */
+
+.game-link{
+    display:inline-block;
+
+    padding:12px 24px;
+    margin:5px;
+
+    text-decoration:none;
+    color:white;
+    font-weight:bold;
+
+    background:
+        linear-gradient(
+            180deg,
+            #8a6a2f,
+            #5d4317
+        );
+
+    border:2px solid #d8b15c;
+    border-radius:12px;
+}
+
+.bottom-menu{
+    text-align:center;
+    margin-top:30px;
+}
+
+/* 結果ボックス */
+
+.result-box{
+    width:700px;
+    max-width:100%;
+
+    margin:30px auto;
+    padding:30px;
+
+    text-align:center;
+
+    background:rgba(255,255,255,.15);
+
+    border-radius:15px;
+}
+
+/* メッセージ */
+
+.success{
+    color:#7dff7d;
+    font-size:30px;
+    font-weight:bold;
+}
+
+.fail{
+    color:#ff7777;
+    font-size:30px;
+    font-weight:bold;
+}
+
+/* レア度色 */
+
+.n{
+    color:white;
+}
+
+.r{
+    color:#66aaff;
+    font-weight:bold;
+}
+
+.sr{
+    color:#cc99ff;
+    font-weight:bold;
+}
+
+.ssr{
+    color:#ffcc66;
+    font-weight:bold;
+}
+
+.ur{
+    color:#ff6666;
+    font-weight:bold;
+}
+
+/* エラー表示 */
+
+.error-message{
+    width:600px;
+    max-width:100%;
+
+    margin:20px auto;
+    padding:15px;
+
+    text-align:center;
+
+    background:rgba(255,100,100,.2);
+
+    border:2px solid #ff6666;
+    border-radius:10px;
+
+    color:#ffaaaa;
+    font-weight:bold;
+}
+
+/* タイトル */
+
+.section-title{
+    text-align:center;
+    color:#ffd54f;
+    margin-bottom:15px;
+}
+
+/* ゴールド不足 */
+
+.no-gold{
+    color:#ff7777;
+    font-weight:bold;
+}
+
+/* 売却メニュー */
+
+.sell-menu-title{
+    text-align:center;
+    color:#ffd54f;
+    margin-bottom:20px;
+}
+
+.sell-menu{
+    text-align:center;
+    margin-top:30px;
+}
+
+/* 購入フォーム */
+
+.buy-form{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    flex-wrap:nowrap;
+
+    margin:0;
+}
+
+.shop-number,
+.buy-form input[type="number"]{
+    width:70px;
+    height:38px;
+
+    text-align:center;
+
+    padding:5px;
+
+    border:none;
+    border-radius:8px;
+}
+
+.buy-form input[type="submit"]{
+    height:38px;
+}
+
+.buy-form .game-btn{
+    height:38px;
+    padding:0 18px;
+    margin:0;
+}
+
+/* 画像を使う場合用 */
+
+.item-img{
+    width:48px;
+    height:48px;
+    object-fit:contain;
+}
+
+/* ステータス表示を使う場合用 */
+
+.shop-status{
+    display:flex;
+    justify-content:center;
+    gap:50px;
+
+    margin:20px 0;
+
+    font-size:22px;
+    font-weight:bold;
+}
+
+/* おすすめボックスを使う場合用 */
+
+.recommend-box{
+    width:600px;
+    max-width:100%;
+
+    margin:20px auto;
+    padding:20px;
+
+    background:rgba(255,255,255,.1);
+
+    border:1px solid rgba(255,255,255,.3);
+    border-radius:15px;
+
+    text-align:center;
+}
+
+.recommend-title{
+    color:#ffd54f;
+    font-size:24px;
+    margin-bottom:10px;
+}
+
+/* 画面が狭い時 */
+
+@media screen and (max-width:1200px){
+
+    .shop-box{
+        width:100%;
+        max-width:calc(100vw - 40px);
+    }
+
+    .shop-table{
+        min-width:1250px;
+    }
+}
+
+@media screen and (max-width:768px){
+
+    body{
+        padding:10px;
+        background-attachment:scroll;
+    }
+
+    h1{
+        font-size:26px;
+    }
+
+    .gold-area{
+        font-size:22px;
+    }
+
+    .result-box{
+        padding:20px;
+    }
+
+    .shop-box{
+        max-width:calc(100vw - 20px);
+        padding:15px;
+    }
+
+    .filter-area{
+        flex-direction:column;
+    }
+
+    .filter-area form{
+        width:100%;
+        max-width:320px;
+        flex-direction:column;
+    }
+
+    .filter-area select,
+    .filter-area .game-btn{
+        width:100%;
+    }
+
+    .game-link{
+        width:90%;
+        max-width:320px;
+        text-align:center;
+    }
+}
+
+.item-img{
+
+    width:64px;
+
+    height:64px;
+
+    object-fit:contain;
+
+    border-radius:10px;
+
+    background:rgba(255,255,255,.08);
+
+    padding:5px;
+
+    border:2px solid rgba(255,215,120,.3);
+}

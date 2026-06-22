@@ -1,0 +1,635 @@
+body {
+	margin: 0;
+	font-family: "Yu Gothic", sans-serif;
+	color: #fff;
+	background: #050505;
+}
+
+.battle-screen {
+	min-height: 100vh;
+	padding: 18px;
+	box-sizing: border-box;
+
+	background-image:
+		linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.70)),
+		url("../images/background/battle-bg.png.png");
+
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+}
+
+.battle-title {
+	width: 240px;
+	margin: 0 auto 14px;
+	text-align: center;
+	padding: 8px 0;
+	font-size: 34px;
+	font-weight: bold;
+	letter-spacing: 3px;
+	color: #fff7c4;
+	background: rgba(5, 5, 5, 0.78);
+	border: 3px solid #f2cf63;
+	border-radius: 16px;
+	box-shadow: 0 0 16px rgba(255, 235, 120, 0.8);
+}
+
+.main-battle-area {
+	width: 100%;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: 270px 1fr 120px 1fr 270px;
+	align-items: center;
+	gap: 18px;
+	min-height: 300px;
+}
+
+.status-box {
+	min-width: 0;
+	box-sizing: border-box;
+	background: rgba(5, 5, 5, 0.72);
+	border: 3px solid #f2cf63;
+	border-radius: 18px;
+	padding: 14px;
+	box-shadow: 0 0 16px rgba(255, 235, 120, 0.45);
+}
+
+.player-status {
+	border-color: #4da6ff;
+	justify-self: stretch;
+}
+
+.enemy-status {
+	border-color: #ff7070;
+	justify-self: stretch;
+}
+
+.status-box h2 {
+	margin: 0 0 6px;
+	color: #fff7c4;
+	font-size: 22px;
+}
+
+.status-box p {
+	margin: 6px 0;
+	font-size: 15px;
+}
+
+.hp-bar {
+	height: 18px;
+	background: #171717;
+	border: 2px solid rgba(255, 255, 255, 0.45);
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.hp-fill {
+	height: 100%;
+	transition: 0.4s;
+}
+
+.monster-img {
+	width: 250px;
+	height: 250px;
+	object-fit: contain;
+	justify-self: center;
+	filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.65));
+	transition: 0.3s;
+}
+
+.monster-img:hover {
+	transform: scale(1.05);
+}
+
+.vs-area {
+	text-align: center;
+	font-size: 64px;
+	font-weight: bold;
+	color: #fff06a;
+	text-shadow: 0 0 12px gold, 0 0 24px orange;
+}
+
+.acts-area {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 18px;
+	margin-top: 16px;
+}
+
+.acts-box {
+	background: rgba(5, 5, 5, 0.72);
+	border: 3px solid #f2cf63;
+	border-radius: 18px;
+	padding: 12px;
+	box-shadow: 0 0 14px rgba(255, 235, 120, 0.35);
+}
+
+.player-acts {
+	border-color: #4da6ff;
+}
+
+.enemy-acts {
+	border-color: #ff7070;
+}
+
+.acts-box h2 {
+	margin: 0 0 8px;
+	text-align: center;
+	color: #fff7c4;
+	font-size: 21px;
+}
+
+.act-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 150px;
+	margin: 4px;
+	padding: 7px 10px;
+	background: rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	font-size: 15px;
+}
+
+.dice-num {
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	text-align: center;
+	border-radius: 7px;
+	font-weight: bold;
+	color: white;
+}
+
+.player-dice-num {
+	background: #1871d6;
+}
+
+.enemy-dice-num {
+	background: #c92a2a;
+}
+
+.info-mark {
+	color: #fff7c4;
+}
+
+.dice-area {
+	margin-top: 16px;
+	padding: 14px;
+	text-align: center;
+	background: rgba(5, 5, 5, 0.72);
+	border: 3px solid #f2cf63;
+	border-radius: 18px;
+	box-shadow: 0 0 14px rgba(255, 235, 120, 0.35);
+}
+
+.dice-area h2 {
+	margin: 0 0 8px;
+	color: #fff7c4;
+}
+
+.dice-area p {
+	margin: 6px 0 10px;
+	color: #fff;
+}
+
+.turn-message {
+	text-align: center;
+	font-size: 28px;
+	font-weight: bold;
+	color: #fff7c4;
+	margin-bottom: 15px;
+	text-shadow: 0 0 10px gold;
+}
+
+.dice-result {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 40px;
+}
+
+.dice-side {
+	text-align: center;
+}
+
+.dice-side span {
+	display: block;
+	margin-bottom: 8px;
+	font-weight: bold;
+	color: #fff7c4;
+}
+
+.dice-roll-gif {
+	width: 110px;
+	height: 110px;
+	object-fit: contain;
+	animation:
+		diceRoll 0.8s infinite ease-in-out,
+		glow 1.2s infinite alternate;
+	filter: drop-shadow(0 0 14px gold);
+}
+
+.dice-img {
+	width: 88px;
+	height: 88px;
+	object-fit: contain;
+	border-radius: 14px;
+}
+
+.player-dice-img {
+	box-shadow: 0 0 18px #4da6ff;
+	animation:
+		pop 0.5s ease,
+		resultGlow 1s ease;
+}
+
+.enemy-dice-img {
+	box-shadow: 0 0 18px #ff7070;
+	animation:
+		pop 0.5s ease,
+		resultGlow 1s ease;
+}
+
+.dice-vs {
+	font-size: 36px;
+	font-weight: bold;
+	color: #fff06a;
+	text-shadow: 0 0 10px gold, 0 0 20px orange;
+	animation: vsGlow 1s infinite alternate;
+}
+
+.bottom-area {
+	display: grid;
+	grid-template-columns: 1fr 1.2fr;
+	gap: 18px;
+	margin-top: 16px;
+}
+
+.command-box,
+.log-box {
+	background: rgba(5, 5, 5, 0.72);
+	border: 3px solid #f2cf63;
+	border-radius: 18px;
+	padding: 14px;
+	box-shadow: 0 0 14px rgba(255, 235, 120, 0.35);
+}
+
+.command-box h2,
+.log-box h2 {
+	margin: 0 0 10px;
+	text-align: center;
+	color: #fff7c4;
+}
+
+.command-form {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 12px;
+}
+
+.command-btn {
+	min-width: 190px;
+	padding: 15px 20px;
+	font-size: 21px;
+	font-weight: bold;
+	color: white;
+	border: 3px solid rgba(255, 255, 255, 0.5);
+	border-radius: 15px;
+	cursor: pointer;
+	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.command-btn:hover {
+	transform: translateY(-3px);
+}
+
+.attack-btn {
+	background: linear-gradient(#ff6b6b, #c92a2a);
+}
+
+.skill-btn {
+	background: linear-gradient(#4dabf7, #1864ab);
+}
+
+.dice-btn {
+	background: linear-gradient(#9b6cff, #5f2dcf);
+}
+
+.next-btn {
+	background: linear-gradient(#51cf66, #2f9e44);
+}
+
+.result-btn {
+	background: linear-gradient(#ffe066, #f59f00);
+	color: #2b1800;
+}
+
+.enemy-btn {
+	background: linear-gradient(#845ef7, #4b1979);
+}
+
+.latest-log {
+	min-height: 48px;
+	padding: 12px;
+	margin-bottom: 10px;
+	font-size: 18px;
+	background: rgba(255, 255, 255, 0.12);
+	border: 2px solid rgba(255, 247, 196, 0.5);
+	border-radius: 10px;
+}
+
+.all-log {
+	height: 135px;
+	overflow-y: auto;
+	background: rgba(0, 0, 0, 0.35);
+	border-radius: 10px;
+	padding: 6px;
+}
+
+.log-line {
+	padding: 7px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+	font-size: 15px;
+}
+
+@keyframes diceRoll {
+	0% {
+		transform: translateY(0) rotate(0deg);
+	}
+
+	25% {
+		transform: translateY(-20px) rotate(90deg);
+	}
+
+	50% {
+		transform: translateY(0) rotate(180deg);
+	}
+
+	75% {
+		transform: translateY(-15px) rotate(270deg);
+	}
+
+	100% {
+		transform: translateY(0) rotate(360deg);
+	}
+}
+
+@keyframes glow {
+	from {
+		filter: drop-shadow(0 0 5px gold);
+	}
+
+	to {
+		filter:
+			drop-shadow(0 0 25px gold)
+			drop-shadow(0 0 40px orange);
+	}
+}
+
+@keyframes pop {
+	0% {
+		transform: scale(0) rotate(0deg);
+	}
+
+	70% {
+		transform: scale(1.3) rotate(180deg);
+	}
+
+	100% {
+		transform: scale(1) rotate(360deg);
+	}
+}
+
+@keyframes resultGlow {
+	0% {
+		filter: brightness(3);
+	}
+
+	100% {
+		filter: brightness(1);
+	}
+}
+
+@keyframes vsGlow {
+	from {
+		text-shadow: 0 0 10px gold;
+	}
+
+	to {
+		text-shadow:
+			0 0 20px gold,
+			0 0 40px orange;
+	}
+}
+
+@media screen and (max-width: 1200px) {
+
+	.main-battle-area {
+		grid-template-columns: 260px 1fr 90px 1fr 260px;
+		gap: 12px;
+	}
+
+	.monster-img {
+		width: 220px;
+		height: 220px;
+	}
+
+	.vs-area {
+		font-size: 50px;
+	}
+}
+
+@media screen and (max-width: 950px) {
+
+	.main-battle-area {
+		grid-template-columns: 1fr 1fr;
+		grid-template-areas:
+			"player-status enemy-status"
+			"player-img enemy-img"
+			"vs vs";
+	}
+
+	.player-status {
+		grid-area: player-status;
+	}
+
+	.enemy-status {
+		grid-area: enemy-status;
+	}
+
+	.player-img {
+		grid-area: player-img;
+	}
+
+	.enemy-img {
+		grid-area: enemy-img;
+	}
+
+	.vs-area {
+		grid-area: vs;
+		font-size: 48px;
+	}
+
+	.status-box {
+		width: 100%;
+	}
+
+	.monster-img {
+		width: 210px;
+		height: 210px;
+	}
+
+	.bottom-area {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media screen and (max-width: 650px) {
+
+	.battle-screen {
+		padding: 10px;
+	}
+
+	.battle-title {
+		width: 180px;
+		font-size: 26px;
+	}
+
+	.main-battle-area {
+		grid-template-columns: 1fr;
+		grid-template-areas:
+			"player-status"
+			"player-img"
+			"vs"
+			"enemy-img"
+			"enemy-status";
+	}
+
+	.status-box {
+		width: 100%;
+	}
+
+	.monster-img {
+		width: 185px;
+		height: 185px;
+	}
+
+	.acts-area {
+		grid-template-columns: 1fr;
+	}
+
+	.act-row {
+		width: calc(50% - 12px);
+		min-width: 0;
+		box-sizing: border-box;
+	}
+
+	.bottom-area {
+		grid-template-columns: 1fr;
+	}
+
+	.dice-result {
+		gap: 18px;
+	}
+
+	.dice-img,
+	.dice-roll-gif {
+		width: 75px;
+		height: 75px;
+	}
+
+	.command-form {
+		flex-direction: column;
+	}
+
+	.command-btn {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.all-log {
+		height: 180px;
+	}
+}
+
+@media screen and (max-width: 420px) {
+
+	.status-box h2 {
+		font-size: 19px;
+	}
+
+	.status-box p {
+		font-size: 14px;
+	}
+
+	.act-row {
+		width: 100%;
+	}
+
+	.dice-result {
+		gap: 10px;
+	}
+
+	.dice-vs {
+		font-size: 26px;
+	}
+
+	.dice-img,
+	.dice-roll-gif {
+		width: 62px;
+		height: 62px;
+	}
+}
+
+.dice-wait {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 88px;
+	height: 88px;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.12);
+	border: 2px dashed rgba(255, 255, 255, 0.45);
+	color: #fff7c4;
+	font-weight: bold;
+}
+
+.element-badge {
+	display: inline-block;
+	padding: 4px 12px;
+	border-radius: 999px;
+	font-weight: bold;
+	font-size: 14px;
+	color: white;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.element-1 {
+	background: #777;
+}
+
+.element-2 {
+	background: #ff4b4b;
+}
+
+.element-3 {
+	background: #3b8cff;
+}
+
+.element-4 {
+	background: #35b85a;
+}
+
+.surrender-btn {
+	margin-top: 12px;
+	background: linear-gradient(135deg, #777, #333);
+	color: white;
+}
+
+.surrender-btn:hover {
+	transform: scale(1.04);
+	filter: brightness(1.1);
+}
