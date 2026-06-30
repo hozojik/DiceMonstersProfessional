@@ -29,3 +29,5 @@ Thumbs.db
 application-local.properties
 
 src/db.properties
+
+src/main/java/db.properties

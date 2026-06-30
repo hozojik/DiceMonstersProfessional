@@ -12,177 +12,257 @@ import jakarta.servlet.http.HttpSession;
 
 import dao.MonsterboxDAO;
 import model.KozinMonster;
+import model.MonsterSearchCondition;
 import model.Player;
+import util.PaginationUtil;
 
 @WebServlet("/BattleTopPvPServlet")
 public class BattleTopPvPServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
-	protected void doGet(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	private static final int MONSTERS_PER_PAGE = 10;
+	private static final int DEFAULT_ENEMY_MONSTER_BOX_ID = 0;
+
+	private static final String DEFAULT_SORT = "levelDesc";
+	private static final String CHARACTER_ENCODING = "UTF-8";
+
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+
+	private static final String ENEMY_PLAYER_ID_PARAMETER = "enemyPlayerId";
+	private static final String ENEMY_MONSTER_BOX_ID_PARAMETER = "enemyMonsterBoxId";
+
+	private static final String MONSTER_LIST_ATTRIBUTE = "monsterList";
+	private static final String SORT_ATTRIBUTE = "sort";
+	private static final String ELEMENT_ATTRIBUTE = "element";
+	private static final String RANK_ATTRIBUTE = "rank";
+	private static final String CURRENT_PAGE_ATTRIBUTE = "currentPage";
+	private static final String TOTAL_PAGE_ATTRIBUTE = "totalPage";
+	private static final String TOTAL_COUNT_ATTRIBUTE = "totalCount";
+	private static final String ENEMY_PLAYER_ID_ATTRIBUTE = "enemyPlayerId";
+	private static final String ENEMY_MONSTER_BOX_ID_ATTRIBUTE = "enemyMonsterBoxId";
+
+	private static final String LOGIN_SERVLET_PATH = "LoginServlet";
+	private static final String BATTLE_PLAYER_SERVLET_PATH = "BattlePlayerServlet";
+	private static final String BATTLE_TOP_PVP_JSP_PATH = "/WEB-INF/battleTopPvP.jsp";
+
+	@Override
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		request.setCharacterEncoding("UTF-8");
+		request.setCharacterEncoding(CHARACTER_ENCODING);
 
-		HttpSession session = request.getSession();
+		HttpSession session = request.getSession(false);
+		Player loginPlayer = getLoginPlayer(session);
 
-		Player player = (Player) session.getAttribute(
-				"loginPlayer");
-
-		if (player == null) {
-
-			response.sendRedirect(
-					"LoginServlet");
-
+		if (loginPlayer == null) {
+			redirect(response, LOGIN_SERVLET_PATH);
 			return;
 		}
 
-		String enemyPlayerIdStr = request.getParameter(
-				"enemyPlayerId");
+		String enemyPlayerIdValue = request.getParameter(ENEMY_PLAYER_ID_PARAMETER);
 
-		String enemyMonsterBoxIdStr = request.getParameter(
-				"enemyMonsterBoxId");
-
-		if (enemyPlayerIdStr == null
-				|| enemyPlayerIdStr.isEmpty()) {
-
-			response.sendRedirect(
-					"BattlePlayerServlet");
-
+		if (isMissing(enemyPlayerIdValue)) {
+			redirect(response, BATTLE_PLAYER_SERVLET_PATH);
 			return;
 		}
 
-		int playerId = player.getPlayerId();
+		int enemyPlayerId;
+		int enemyMonsterBoxId;
 
-		int enemyPlayerId = Integer.parseInt(
-				enemyPlayerIdStr);
+		try {
+			enemyPlayerId = Integer.parseInt(enemyPlayerIdValue);
+			enemyMonsterBoxId = getOptionalIntParameter(
+					request,
+					ENEMY_MONSTER_BOX_ID_PARAMETER,
+					DEFAULT_ENEMY_MONSTER_BOX_ID);
 
-		int enemyMonsterBoxId = 0;
-
-		if (enemyMonsterBoxIdStr != null
-				&& !enemyMonsterBoxIdStr.isEmpty()) {
-
-			enemyMonsterBoxId = Integer.parseInt(
-					enemyMonsterBoxIdStr);
+		} catch (NumberFormatException e) {
+			redirect(response, BATTLE_PLAYER_SERVLET_PATH);
+			return;
 		}
 
-		String sort = request.getParameter(
-				"sort");
+		int playerId = loginPlayer.getPlayerId();
+		MonsterSearchCondition searchCondition = new MonsterSearchCondition(request);
 
-		String elementStr = request.getParameter(
-				"element");
+		String sort = resolveSort(searchCondition.getSort());
+		int currentPage = PaginationUtil.getPage(request);
 
-		String rankStr = request.getParameter(
-				"rank");
+		MonsterboxDAO monsterBoxDao = new MonsterboxDAO();
 
-		String pageStr = request.getParameter(
-				"page");
-
-		Integer element = null;
-
-		Integer rank = null;
-
-		if (elementStr != null
-				&& !elementStr.isEmpty()) {
-
-			element = Integer.parseInt(
-					elementStr);
-		}
-
-		if (rankStr != null
-				&& !rankStr.isEmpty()) {
-
-			rank = Integer.parseInt(
-					rankStr);
-		}
-
-		if (sort == null
-				|| sort.isEmpty()) {
-
-			sort = "levelDesc";
-		}
-
-		int page = 1;
-
-		int limit = 10;
-
-		if (pageStr != null
-				&& !pageStr.isEmpty()) {
-
-			page = Integer.parseInt(
-					pageStr);
-		}
-
-		MonsterboxDAO dao = new MonsterboxDAO();
-
-		int totalCount = dao.countByPlayerId(
+		List<KozinMonster> monsterList = findBattleCandidateMonsters(
+				monsterBoxDao,
 				playerId,
-				element,
-				rank);
-
-		int totalPage = (int) Math.ceil(
-				(double) totalCount
-						/ limit);
-
-		List<KozinMonster> monsterList = dao.findByPlayerIdPaging(
-				playerId,
+				searchCondition,
 				sort,
-				element,
-				rank,
-				page,
-				limit);
+				currentPage);
+
+		int totalCount = countBattleCandidateMonsters(
+				monsterBoxDao,
+				playerId,
+				searchCondition);
+
+		int totalPage = calculateTotalPages(totalCount);
+
+		setViewAttributes(
+				request,
+				monsterList,
+				searchCondition,
+				sort,
+				currentPage,
+				totalPage,
+				totalCount,
+				enemyPlayerId,
+				enemyMonsterBoxId);
+
+		forwardToBattleTopPage(request, response);
+	}
+
+	@Override
+	protected void doPost(HttpServletRequest request, HttpServletResponse response)
+			throws ServletException, IOException {
+
+		doGet(request, response);
+	}
+
+	private Player getLoginPlayer(HttpSession session) {
+
+		if (session == null) {
+			return null;
+		}
+
+		return (Player) session.getAttribute(LOGIN_PLAYER_SESSION_KEY);
+	}
+
+	private List<KozinMonster> findBattleCandidateMonsters(
+			MonsterboxDAO monsterBoxDao,
+			int playerId,
+			MonsterSearchCondition searchCondition,
+			String sort,
+			int currentPage) {
+
+		return monsterBoxDao.findMonsterListPaging(
+				playerId,
+				searchCondition.getMonsterName(),
+				sort,
+				searchCondition.getElement(),
+				searchCondition.getRank(),
+				searchCondition.getGender(),
+				null,
+				currentPage,
+				MONSTERS_PER_PAGE);
+	}
+
+	private int countBattleCandidateMonsters(
+			MonsterboxDAO monsterBoxDao,
+			int playerId,
+			MonsterSearchCondition searchCondition) {
+
+		return monsterBoxDao.getMonsterListCount(
+				playerId,
+				searchCondition.getMonsterName(),
+				searchCondition.getElement(),
+				searchCondition.getRank(),
+				searchCondition.getGender(),
+				null);
+	}
+
+	private String resolveSort(String sort) {
+
+		if (sort == null || sort.isEmpty()) {
+			return DEFAULT_SORT;
+		}
+
+		return sort;
+	}
+
+	private int getOptionalIntParameter(
+			HttpServletRequest request,
+			String parameterName,
+			int defaultValue) {
+
+		String parameterValue = request.getParameter(parameterName);
+
+		if (isMissing(parameterValue)) {
+			return defaultValue;
+		}
+
+		return Integer.parseInt(parameterValue);
+	}
+
+	private boolean isMissing(String value) {
+
+		return value == null || value.isEmpty();
+	}
+
+	private int calculateTotalPages(int totalCount) {
+
+		return (int) Math.ceil(
+				(double) totalCount / MONSTERS_PER_PAGE);
+	}
+
+	private void setViewAttributes(
+			HttpServletRequest request,
+			List<KozinMonster> monsterList,
+			MonsterSearchCondition searchCondition,
+			String sort,
+			int currentPage,
+			int totalPage,
+			int totalCount,
+			int enemyPlayerId,
+			int enemyMonsterBoxId) {
 
 		request.setAttribute(
-				"monsterList",
+				MONSTER_LIST_ATTRIBUTE,
 				monsterList);
 
 		request.setAttribute(
-				"sort",
+				SORT_ATTRIBUTE,
 				sort);
 
 		request.setAttribute(
-				"element",
-				element);
+				ELEMENT_ATTRIBUTE,
+				searchCondition.getElement());
 
 		request.setAttribute(
-				"rank",
-				rank);
+				RANK_ATTRIBUTE,
+				searchCondition.getRank());
 
 		request.setAttribute(
-				"currentPage",
-				page);
+				CURRENT_PAGE_ATTRIBUTE,
+				currentPage);
 
 		request.setAttribute(
-				"totalPage",
+				TOTAL_PAGE_ATTRIBUTE,
 				totalPage);
 
 		request.setAttribute(
-				"totalCount",
+				TOTAL_COUNT_ATTRIBUTE,
 				totalCount);
 
 		request.setAttribute(
-				"enemyPlayerId",
+				ENEMY_PLAYER_ID_ATTRIBUTE,
 				enemyPlayerId);
 
 		request.setAttribute(
-				"enemyMonsterBoxId",
+				ENEMY_MONSTER_BOX_ID_ATTRIBUTE,
 				enemyMonsterBoxId);
-
-		request.getRequestDispatcher(
-				"/WEB-INF/battleTopPvP.jsp")
-				.forward(
-						request,
-						response);
 	}
 
-	protected void doPost(
+	private void redirect(
+			HttpServletResponse response,
+			String servletPath)
+			throws IOException {
+
+		response.sendRedirect(servletPath);
+	}
+
+	private void forwardToBattleTopPage(
 			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		doGet(
-				request,
-				response);
+		request.getRequestDispatcher(BATTLE_TOP_PVP_JSP_PATH)
+				.forward(request, response);
 	}
 }

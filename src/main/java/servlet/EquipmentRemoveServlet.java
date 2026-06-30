@@ -7,8 +7,10 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import dao.MonsterboxDAO;
+import model.Player;
 
 @WebServlet("/EquipmentRemoveServlet")
 public class EquipmentRemoveServlet
@@ -20,6 +22,21 @@ public class EquipmentRemoveServlet
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        HttpSession session =
+                request.getSession();
+
+        Player loginPlayer =
+                (Player) session.getAttribute(
+                        "loginPlayer");
+
+        if (loginPlayer == null) {
+
+            response.sendRedirect(
+                    "LoginServlet");
+
+            return;
+        }
+
         int monsterBoxId =
                 Integer.parseInt(
                         request.getParameter(
@@ -29,7 +46,8 @@ public class EquipmentRemoveServlet
                 new MonsterboxDAO();
 
         dao.removeEquipment(
-                monsterBoxId);
+                monsterBoxId,
+                loginPlayer.getPlayerId());
 
         response.sendRedirect(
                 "MonsterDetailServlet?monsterBoxId="

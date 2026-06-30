@@ -1,16 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ page import="java.util.List"%>
-<%@ page import="model.EquipmentMaster"%>
-
-<%
-List<EquipmentMaster> list = (List<EquipmentMaster>) request.getAttribute(
-		"equipmentList");
-
-int monsterBoxId = (Integer) request.getAttribute(
-		"monsterBoxId");
-%>
+<%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 
@@ -35,7 +26,7 @@ int monsterBoxId = (Integer) request.getAttribute(
 
 		<form action="EquipmentSelectServlet" method="get" class="filter-area">
 
-			<input type="hidden" name="monsterBoxId" value="<%=monsterBoxId%>">
+			<input type="hidden" name="monsterBoxId" value="${monsterBoxId}">
 
 			<select name="sort">
 
@@ -45,7 +36,9 @@ int monsterBoxId = (Integer) request.getAttribute(
 
 				<option value="hp">HP順</option>
 
-			</select> <input type="submit" value="並び替え" class="game-btn">
+			</select>
+
+			<input type="submit" value="並び替え" class="game-btn">
 
 		</form>
 
@@ -67,108 +60,112 @@ int monsterBoxId = (Integer) request.getAttribute(
 
 			</tr>
 
-			<%
-			for (EquipmentMaster equipment : list) {
-			%>
+			<c:forEach items="${equipmentList}" var="equipment">
 
-			<tr>
+				<tr>
 
-				<td class="equipment-image-cell">
-				<img
-					class="equipment-list-image"
-					src="${pageContext.request.contextPath}/images/equipment/0<%= equipment.getEquipmentID() %>.png"
-					alt="<%= equipment.getEquipmentName() %>"
-					style="width: 50px; height: 50px; object-fit: contain;"
-					onerror="this.src='${pageContext.request.contextPath}/images/equipment/noimage.png'">
-				</td>
+					<td class="equipment-image-cell">
 
-				<td>
-					<%
-					switch (equipment.getRarity()) {
+						<img
+							class="equipment-list-image"
+							src="${pageContext.request.contextPath}/images/equipment/0${equipment.equipmentID}.png"
+							alt="${equipment.equipmentName}"
+							style="width: 50px; height: 50px; object-fit: contain;"
+							onerror="this.src='${pageContext.request.contextPath}/images/equipment/noimage.png'">
 
-					case 1:
-					%> <span class="n"> <%=equipment.getEquipmentName()%>
-				</span> <%
- break;
+					</td>
 
- case 2:
- %> <span class="r"> <%=equipment.getEquipmentName()%>
-				</span> <%
- break;
+					<td>
 
- case 3:
- %> <span class="sr"> <%=equipment.getEquipmentName()%>
-				</span> <%
- break;
+						<c:choose>
 
- case 4:
- %> <span class="ssr"> <%=equipment.getEquipmentName()%>
-				</span> <%
- break;
+							<c:when test="${equipment.rarity == 1}">
+								<span class="n">${equipment.equipmentName}</span>
+							</c:when>
 
- default:
- %> <span class="ur"> <%=equipment.getEquipmentName()%>
-				</span> <%
- }
- %>
+							<c:when test="${equipment.rarity == 2}">
+								<span class="r">${equipment.equipmentName}</span>
+							</c:when>
 
-				</td>
+							<c:when test="${equipment.rarity == 3}">
+								<span class="sr">${equipment.equipmentName}</span>
+							</c:when>
 
-				<td>
-					<%
-					switch (equipment.getRarity()) {
+							<c:when test="${equipment.rarity == 4}">
+								<span class="ssr">${equipment.equipmentName}</span>
+							</c:when>
 
-					case 1:
-					%> <span class="n">N</span> <%
- break;
+							<c:otherwise>
+								<span class="ur">${equipment.equipmentName}</span>
+							</c:otherwise>
 
- case 2:
- %> <span class="r">R</span> <%
- break;
+						</c:choose>
 
- case 3:
- %> <span class="sr">SR</span> <%
- break;
+					</td>
 
- case 4:
- %> <span class="ssr">SSR</span> <%
- break;
+					<td>
 
- default:
- %> <span class="ur">UR</span> <%
- }
- %>
+						<c:choose>
 
-				</td>
+							<c:when test="${equipment.rarity == 1}">
+								<span class="n">N</span>
+							</c:when>
 
-				<td>+<%=equipment.getAddHp()%>
-				</td>
+							<c:when test="${equipment.rarity == 2}">
+								<span class="r">R</span>
+							</c:when>
 
-				<td>+<%=equipment.getAddAt()%>
-				</td>
+							<c:when test="${equipment.rarity == 3}">
+								<span class="sr">SR</span>
+							</c:when>
 
-				<td class="equipment-effect"><%=equipment.getEquipmentEffect()%>
-				</td>
+							<c:when test="${equipment.rarity == 4}">
+								<span class="ssr">SSR</span>
+							</c:when>
 
-				<td>
+							<c:otherwise>
+								<span class="ur">UR</span>
+							</c:otherwise>
 
-					<form action="EquipServlet" method="post">
+						</c:choose>
 
-						<input type="hidden" name="monsterBoxId"
-							value="<%=monsterBoxId%>"> <input type="hidden"
-							name="equipmentboxID"
-							value="<%=equipment.getEquipmentboxID()%>"> <input
-							type="submit" value="装備" class="game-btn">
+					</td>
 
-					</form>
+					<td>
+						+${equipment.addHp}
+					</td>
 
-				</td>
+					<td>
+						+${equipment.addAt}
+					</td>
 
-			</tr>
+					<td class="equipment-effect">
+						${equipment.equipmentEffect}
+					</td>
 
-			<%
-			}
-			%>
+					<td>
+
+						<form action="EquipServlet" method="post">
+
+							<input type="hidden"
+								name="monsterBoxId"
+								value="${monsterBoxId}">
+
+							<input type="hidden"
+								name="equipmentboxID"
+								value="${equipment.equipmentboxID}">
+
+							<input type="submit"
+								value="装備"
+								class="game-btn">
+
+						</form>
+
+					</td>
+
+				</tr>
+
+			</c:forEach>
 
 		</table>
 
@@ -176,9 +173,19 @@ int monsterBoxId = (Integer) request.getAttribute(
 
 	<div class="bottom-menu">
 
-		<a href="MonsterDetailServlet?monsterBoxId=<%=monsterBoxId%>"
-			class="game-link"> モンスター詳細へ戻る </a> <a href="MonsterListServlet"
-			class="game-link"> モンスター一覧へ戻る </a>
+		<a href="MonsterDetailServlet?monsterBoxId=${monsterBoxId}"
+			class="game-link">
+
+			モンスター詳細へ戻る
+
+		</a>
+
+		<a href="MonsterListServlet"
+			class="game-link">
+
+			モンスター一覧へ戻る
+
+		</a>
 
 	</div>
 

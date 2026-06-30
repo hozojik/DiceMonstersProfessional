@@ -208,32 +208,60 @@ public class Monster_actDAO {
 	public boolean updateAct(
 			int monsterBoxId,
 			int dicePosition,
-			int actId) {
+			int actId,
+			int playerId) {
 
-		boolean result = false;
+		final int minimumDicePosition = 1;
+		final int maximumDicePosition = 6;
 
-		String sql = "UPDATE monster_act "
-				+ "SET actID = ? "
-				+ "WHERE monsterbox_ID = ? "
-				+ "AND dice_position = ?";
+		if (dicePosition < minimumDicePosition
+				|| dicePosition > maximumDicePosition) {
 
-		try (
-				Connection conn = DBManagerSSS.getConnection();
-				PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-			pstmt.setInt(1, actId);
-			pstmt.setInt(2, monsterBoxId);
-			pstmt.setInt(3, dicePosition);
-
-			result = pstmt.executeUpdate() > 0;
-
-		} catch (SQLException | ClassNotFoundException e) {
-			e.printStackTrace();
+			return false;
 		}
 
-		return result;
+		String sql = """
+				UPDATE ma
+				SET ma.actID = ?
+				FROM monster_act ma
+				INNER JOIN monsterbox mb
+					ON ma.monsterbox_ID = mb.monsterbox_ID
+				INNER JOIN monster_master mm
+					ON mb.monsterID = mm.monsterID
+				WHERE ma.monsterbox_ID = ?
+				AND ma.dice_position = ?
+				AND mb.playerID = ?
+				AND EXISTS (
+					SELECT 1
+					FROM act_master am
+					WHERE am.actID = ?
+					AND am.learn_level <= mb.level
+					AND am.rarity <= mm.rank
+					AND (
+						am.elementID = mm.elementID
+						OR am.elementID = 1
+					)
+				)
+				""";
+
+		try (
+				Connection connection = DBManagerSSS.getConnection();
+				PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+
+			preparedStatement.setInt(1, actId);
+			preparedStatement.setInt(2, monsterBoxId);
+			preparedStatement.setInt(3, dicePosition);
+			preparedStatement.setInt(4, playerId);
+			preparedStatement.setInt(5, actId);
+
+			return preparedStatement.executeUpdate() == 1;
+
+		} catch (SQLException | ClassNotFoundException exception) {
+			exception.printStackTrace();
+			return false;
+		}
 	}
-	
+
 	//ダイス変更ページネーション用メソッド①
 	public List<Act> findAvailableActsPaging(
 			int elementId,
@@ -300,9 +328,9 @@ public class Monster_actDAO {
 
 		return actList;
 	}
-	
+
 	//ダイス変更ページネーション用メソッド②
-	
+
 	public int getAvailableActsCount(
 			int elementId,
 			int level,
@@ -341,8 +369,6 @@ public class Monster_actDAO {
 
 		return count;
 	}
-
-	
 
 	//デフォルトmonster_act獲得 ホウゾウジ
 	public boolean createDefaultDice(
@@ -410,80 +436,128 @@ public class Monster_actDAO {
 			int dicePosition,
 			int newActId) {
 
-		List<Act> actList = findActsByMonsterBoxId(
-				monsterBoxId);
+		final int minimumDicePosition = 1;
+		final int maximumDicePosition = 6;
+		final int attackTagId = 1;
+		final int failTagId = 4;
 
-		int attackCount = 0;
-		int failCount = 0;
+		if (dicePosition < minimumDicePosition
+				|| dicePosition > maximumDicePosition) {
 
-		int newTagId = 0;
-
-		String sql = "SELECT tagID "
-				+ "FROM act_master "
-				+ "WHERE actID = ?";
-
-		try (
-				Connection conn = DBManagerSSS.getConnection();
-				PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-			pstmt.setInt(1, newActId);
-
-			try (ResultSet rs = pstmt.executeQuery()) {
-
-				if (rs.next()) {
-					newTagId = rs.getInt("tagID");
-				}
-			}
-
-		} catch (SQLException | ClassNotFoundException e) {
-			e.printStackTrace();
 			return false;
 		}
 
-		for (Act act : actList) {
+		List<Act> currentActList = findActsByMonsterBoxId(
+				monsterBoxId);
 
-			int tagId = act.getTagId();
+		if (currentActList.isEmpty()) {
+			return false;
+		}
 
-			if (act.getDicePosition() == dicePosition) {
+		Integer newTagId = null;
+
+		String sql = """
+				SELECT tagID
+				FROM act_master
+				WHERE actID = ?
+				""";
+
+		try (
+				Connection connection = DBManagerSSS.getConnection();
+				PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+
+			preparedStatement.setInt(
+					1,
+					newActId);
+
+			try (
+					ResultSet resultSet = preparedStatement.executeQuery()) {
+
+				if (!resultSet.next()) {
+					return false;
+				}
+
+				newTagId = resultSet.getInt(
+						"tagID");
+			}
+
+		} catch (SQLException | ClassNotFoundException exception) {
+
+			exception.printStackTrace();
+
+			return false;
+		}
+
+		int attackTagCount = 0;
+		int failTagCount = 0;
+
+		boolean targetDicePositionExists = false;
+
+		for (Act currentAct : currentActList) {
+
+			int tagId = currentAct.getTagId();
+
+			if (currentAct.getDicePosition() == dicePosition) {
+
 				tagId = newTagId;
+				targetDicePositionExists = true;
 			}
 
-			if (tagId == 1) {
-				attackCount++;
+			if (tagId == attackTagId) {
+				attackTagCount++;
 			}
 
-			if (tagId == 4) {
-				failCount++;
+			if (tagId == failTagId) {
+				failTagCount++;
 			}
 		}
 
-		return attackCount >= 1
-				&& failCount >= 1;
+		if (!targetDicePositionExists) {
+			return false;
+		}
+
+		return attackTagCount >= 1
+				&& failTagCount >= 1;
 	}
 
 	//ホウゾウジ作成 外部キー競合のためにmonsterboxIdを消すやつ
 
 	public boolean deleteByMonsterBoxId(
-			int monsterBoxId) {
+			int monsterBoxId,
+			int playerId) {
 
 		String sql = """
-				DELETE FROM monster_act
-				WHERE monsterbox_ID = ?
+				DELETE ma
+				FROM monster_act ma
+				INNER JOIN monsterbox mb
+					ON ma.monsterbox_ID = mb.monsterbox_ID
+				WHERE ma.monsterbox_ID = ?
+				AND mb.playerID = ?
 				""";
 
 		try (
 				Connection conn = DBManagerSSS.getConnection();
+
 				PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-			pstmt.setInt(1, monsterBoxId);
+			pstmt.setInt(
+					1,
+					monsterBoxId);
+
+			pstmt.setInt(
+					2,
+					playerId);
 
 			return pstmt.executeUpdate() > 0;
 
-		} catch (Exception e) {
+		} catch (
+				SQLException
+				| ClassNotFoundException e) {
+
 			e.printStackTrace();
+
 			return false;
 		}
-
 	}
 
 	public List<Act> findActsForDiceView(

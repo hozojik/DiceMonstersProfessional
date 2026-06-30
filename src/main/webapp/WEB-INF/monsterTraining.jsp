@@ -1,11 +1,18 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
+
+<c:url var="monsterDetailUrl" value="/MonsterDetailServlet">
+	<c:param name="monsterBoxId" value="${monster.monsterBoxId}" />
+</c:url>
+
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+
 <head>
 <meta charset="UTF-8">
 <title>モンスター育成</title>
+
 <style>
 body {
 	margin: 0;
@@ -97,112 +104,158 @@ button:hover {
 }
 </style>
 </head>
+
 <body>
 
 	<div class="common-container">
-		<div class="monster-name">育成：${monster.monsterName}</div>
+
+		<div class="monster-name">
+			育成：
+			<c:out value="${monster.monsterName}" />
+		</div>
 
 		<c:if test="${not empty successMsg}">
-			<p style="color: #00ff00; font-weight: bold;">${successMsg}</p>
+			<p style="color: #00ff00; font-weight: bold;">
+				<c:out value="${successMsg}" />
+			</p>
 		</c:if>
+
 		<c:if test="${not empty errorMsg}">
-			<p style="color: #ff6666; font-weight: bold;">${errorMsg}</p>
+			<p style="color: #ff6666; font-weight: bold;">
+				<c:out value="${errorMsg}" />
+			</p>
 		</c:if>
 
 		<div class="status-box">
+
 			<div class="status-row">
-				<span>ランク</span> <span>★${monster.rank}</span>
+				<span>ランク</span> <span>★<c:out value="${monster.rank}" /></span>
 			</div>
+
 			<div class="status-row">
-				<span>属性</span> <span>${monster.element}</span>
+				<span>属性</span> <span><c:out value="${monster.element}" /></span>
 			</div>
+
 			<div class="status-row">
-				<span>レベル</span> <span>${monster.level} / 100</span>
+				<span>レベル</span> <span><c:out value="${monster.level}" /> /
+					100</span>
 			</div>
+
 			<div class="status-row">
-				<span>HP</span> <span>${monster.maxHp}</span>
+				<span>HP</span> <span><c:out value="${monster.maxHp}" /></span>
 			</div>
+
 			<div class="status-row">
-				<span>攻撃力</span> <span>${monster.attack}</span>
+				<span>攻撃力</span> <span><c:out value="${monster.attack}" /></span>
 			</div>
+
 			<div class="exp-area">
+
 				<c:choose>
+
 					<c:when test="${monster.level >= 100}">
 						<p>経験値：MAX</p>
 						<progress value="1" max="1"></progress>
 					</c:when>
+
 					<c:otherwise>
-						<p>経験値：${monster.exp} / ${monster.maxExp}</p>
-						<progress value="${monster.exp}" max="${monster.maxExp}"></progress>
-						<p>次レベルまで：${monster.maxExp - monster.exp}</p>
+						<p>
+							経験値：
+							<c:out value="${monster.exp}" />
+							/
+							<c:out value="${monster.maxExp}" />
+						</p>
+
+						<progress value="<c:out value='${monster.exp}' />"
+							max="<c:out value='${monster.maxExp}' />"> </progress>
+
+						<p>
+							次レベルまで：
+							<c:out value="${monster.maxExp - monster.exp}" />
+						</p>
 					</c:otherwise>
+
 				</c:choose>
+
 			</div>
+
 		</div>
 
 		<c:if test="${monster.level < 100}">
+
 			<div class="training-box">
+
 				<h3>タップ育成</h3>
+
 				<form
 					action="${pageContext.request.contextPath}/MonsterTrainingServlet"
 					method="post">
-					<input type="hidden" name="monsterBoxId"
-						value="${monster.monsterBoxId}"> <input type="hidden"
-						name="itemId" value="0"> <input type="hidden"
-						name="itemExp" value="1"> <input type="hidden"
-						name="quantity" value="1">
+
+					<input type="hidden" name="trainingCsrfToken"
+						value="<c:out value='${trainingCsrfToken}' />"> <input
+						type="hidden" name="monsterBoxId"
+						value="<c:out value='${monster.monsterBoxId}' />"> <input
+						type="hidden" name="itemId" value="0">
+
 					<button type="submit">タップ！</button>
+
 				</form>
+
 			</div>
 
 			<div class="training-box">
+
 				<h3>アイテム育成</h3>
+
 				<c:choose>
+
 					<c:when test="${empty itemList}">
 						<p>使用できるアイテムがありません</p>
 					</c:when>
+
 					<c:otherwise>
+
 						<form
 							action="${pageContext.request.contextPath}/MonsterTrainingServlet"
 							method="post">
-							<input type="hidden" name="monsterBoxId"
-								value="${monster.monsterBoxId}"> <input type="hidden"
-								id="itemExp" name="itemExp" value="0"> <select
-								id="itemSelect" name="itemId" onchange="updateExp()"
-								style="padding: 8px; border-radius: 5px;">
-								<c:forEach var="item" items="${itemList}">
-									<option value="${item.itemID}" data-exp="${item.itemExp}">
-										${item.itemName} (所持:${item.itemAmount}個 EXP:${item.itemExp})
+
+							<input type="hidden" name="trainingCsrfToken"
+								value="<c:out value='${trainingCsrfToken}' />"> <input
+								type="hidden" name="monsterBoxId"
+								value="<c:out value='${monster.monsterBoxId}' />"> <select
+								name="itemId" style="padding: 8px; border-radius: 5px;"
+								aria-label="使用する育成アイテム">
+
+								<c:forEach var="trainingItem" items="${itemList}">
+									<option value="<c:out value='${trainingItem.itemID}' />"><c:out
+											value="${trainingItem.itemName}" /> （所持：
+										<c:out value="${trainingItem.itemAmount}" />個 EXP：
+										<c:out value="${trainingItem.itemExp}" />）
 									</option>
 								</c:forEach>
+
 							</select> <input type="number" name="quantity" value="1" min="1"
-								style="width: 50px; padding: 8px; border-radius: 5px;">
-							<br>
-							<br>
+								style="width: 50px; padding: 8px; border-radius: 5px;"
+								aria-label="使用個数"> <br> <br>
+
 							<button type="submit">アイテムで育成</button>
+
 						</form>
+
 					</c:otherwise>
+
 				</c:choose>
+
 			</div>
+
 		</c:if>
 
 		<div class="back-link">
-			<a
-				href="${pageContext.request.contextPath}/MonsterDetailServlet?monsterBoxId=${monster.monsterBoxId}">←
-				詳細画面へ戻る</a>
+			<a href="<c:out value='${monsterDetailUrl}' />"> ← 詳細画面へ戻る </a>
 		</div>
+
 	</div>
 
-	<script>
-		function updateExp() {
-			const select = document.getElementById("itemSelect");
-			const itemExp = document.getElementById("itemExp");
-			if (select && itemExp) {
-				const selectedOption = select.options[select.selectedIndex];
-				itemExp.value = selectedOption.getAttribute("data-exp");
-			}
-		}
-		window.onload = updateExp;
-	</script>
 </body>
+
 </html>

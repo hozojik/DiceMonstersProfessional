@@ -21,151 +21,264 @@ import model.Player;
 @WebServlet("/EquipmentGachaServlet")
 public class EquipmentGachaServlet extends HttpServlet {
 
-	@Override
-	protected void doGet(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
+    /**
+     * ガチャ画面表示
+     */
+    @Override
+    protected void doGet(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException,
+            IOException {
 
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/equipment/equipmentGachaTop.jsp");
+        HttpSession session =
+                request.getSession();
 
-		dispatcher.forward(request, response);
-	}
+        Player player =
+                (Player) session.getAttribute(
+                        "loginPlayer");
 
-	@Override
-	protected void doPost(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
+        if (player != null) {
 
-		HttpSession session = request.getSession();
+            setPlayerInfo(
+                    request,
+                    player);
+        }
 
-		Player player = (Player) session.getAttribute("loginPlayer");
+        RequestDispatcher dispatcher =
+                request.getRequestDispatcher(
+                        "/equipment/equipmentGachaTop.jsp");
 
-		if (player == null) {
-			response.sendRedirect("LoginServlet");
-			return;
-		}
+        dispatcher.forward(
+                request,
+                response);
+    }
 
-		int playerID = player.getPlayerId();
+    /**
+     * プレイヤー情報をJSPへ渡す
+     */
+    private void setPlayerInfo(
+            HttpServletRequest request,
+            Player player) {
 
-		String mode = request.getParameter("mode");
+        PlayerDAO playerDAO =
+                new PlayerDAO();
 
-		EquipmentGachaDAO gachaDAO = new EquipmentGachaDAO();
+        ItemBoxDAO itemBoxDAO =
+                new ItemBoxDAO();
 
-		EquipmentBoxDAO boxDAO = new EquipmentBoxDAO();
+        request.setAttribute(
+                "currentGold",
+                playerDAO.getGold(
+                        player.getPlayerId()));
 
-		ItemBoxDAO itemDAO = new ItemBoxDAO();
+        request.setAttribute(
+                "ticketCount",
+                itemBoxDAO.getEquipmentTicketCount(
+                        player.getPlayerId()));
+    }
 
-		PlayerDAO playerDAO = new PlayerDAO();
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException,
+            IOException {
 
-		// 単発ガチャ
-		if ("single".equals(mode)) {
+        HttpSession session =
+                request.getSession();
 
-			if (itemDAO.getEquipmentTicketCount(playerID) > 0) {
+        Player player =
+                (Player) session.getAttribute(
+                        "loginPlayer");
 
-				itemDAO.useItem(
-						playerID,
-						3,
-						1);
+        if (player == null) {
 
-			} else if (playerDAO.getGold(playerID) >= 1000) {
+            response.sendRedirect(
+                    "LoginServlet");
 
-				playerDAO.useGold(
-						playerID,
-						1000);
+            return;
+        }
 
-			} else {
+        int playerID =
+                player.getPlayerId();
 
-				request.setAttribute(
-						"message",
-						"装備ガチャ券または1000Gが必要です");
+        String mode =
+                request.getParameter(
+                        "mode");
 
-				request.getRequestDispatcher(
-						"/equipment/equipmentGachaTop.jsp")
-						.forward(request, response);
+        EquipmentGachaDAO gachaDAO =
+                new EquipmentGachaDAO();
 
-				return;
-			}
+        EquipmentBoxDAO boxDAO =
+                new EquipmentBoxDAO();
 
-			EquipmentMaster equipment = gachaDAO.executeGacha();
+        ItemBoxDAO itemDAO =
+                new ItemBoxDAO();
 
-			if (equipment == null) {
+        PlayerDAO playerDAO =
+                new PlayerDAO();
+        
+        
+        // 単発ガチャ
+        if ("single".equals(mode)) {
 
-				request.setAttribute(
-						"message",
-						"装備データが存在しません");
+            if (itemDAO.getEquipmentTicketCount(
+                    playerID) > 0) {
 
-				request.getRequestDispatcher(
-						"/equipment/equipmentGachaTop.jsp")
-						.forward(request, response);
+                itemDAO.useItem(
+                        playerID,
+                        3,
+                        1);
 
-				return;
-			}
+            } else if (playerDAO.getGold(
+                    playerID) >= 1000) {
 
-			boxDAO.addEquipment(
-					playerID,
-					equipment.getEquipmentID());
+                playerDAO.useGold(
+                        playerID,
+                        1000);
 
-			request.setAttribute(
-					"equipment",
-					equipment);
+            } else {
 
-			request.getRequestDispatcher(
-					"/equipment/equipmentResult.jsp")
-					.forward(request, response);
+                request.setAttribute(
+                        "message",
+                        "装備ガチャ券または1000Gが必要です");
 
-			return;
-		}
+                setPlayerInfo(
+                        request,
+                        player);
 
-		// 10連ガチャ
-		if ("ten".equals(mode)) {
+                request.getRequestDispatcher(
+                        "/equipment/equipmentGachaTop.jsp")
+                        .forward(
+                                request,
+                                response);
 
-			if (itemDAO.getEquipmentTicketCount(playerID) >= 10) {
+                return;
+            }
 
-				itemDAO.useItem(
-						playerID,
-						3,
-						10);
+            EquipmentMaster equipment =
+                    gachaDAO.executeGacha();
 
-			} else if (playerDAO.getGold(playerID) >= 10000) {
+            if (equipment == null) {
 
-				playerDAO.useGold(
-						playerID,
-						10000);
+                request.setAttribute(
+                        "message",
+                        "装備データが存在しません");
 
-			} else {
+                setPlayerInfo(
+                        request,
+                        player);
 
-				request.setAttribute(
-						"message",
-						"装備ガチャ券10枚または10000Gが必要です");
+                request.getRequestDispatcher(
+                        "/equipment/equipmentGachaTop.jsp")
+                        .forward(
+                                request,
+                                response);
 
-				request.getRequestDispatcher(
-						"/equipment/equipmentGachaTop.jsp")
-						.forward(request, response);
+                return;
+            }
 
-				return;
-			}
+            boxDAO.addEquipment(
+                    playerID,
+                    equipment.getEquipmentID());
 
-			List<EquipmentMaster> list = gachaDAO.executeTenGacha();
+            request.setAttribute(
+                    "equipment",
+                    equipment);
 
-			for (EquipmentMaster equipment : list) {
+            request.getRequestDispatcher(
+                    "/equipment/equipmentResult.jsp")
+                    .forward(
+                            request,
+                            response);
 
-				boxDAO.addEquipment(
-						playerID,
-						equipment.getEquipmentID());
-			}
+            return;
+        }
 
-			request.setAttribute(
-					"equipmentList",
-					list);
+        // 10連ガチャ
+        if ("ten".equals(mode)) {
 
-			request.getRequestDispatcher(
-					"/equipment/equipmentTenResult.jsp")
-					.forward(request, response);
+            if (itemDAO.getEquipmentTicketCount(
+                    playerID) >= 10) {
 
-			return;
-		}
+                itemDAO.useItem(
+                        playerID,
+                        3,
+                        10);
 
-		response.sendRedirect(
-				"EquipmentGachaServlet");
-	}
+            } else if (playerDAO.getGold(
+                    playerID) >= 10000) {
 
+                playerDAO.useGold(
+                        playerID,
+                        10000);
+
+            } else {
+
+                request.setAttribute(
+                        "message",
+                        "装備ガチャ券10枚または10000Gが必要です");
+
+                setPlayerInfo(
+                        request,
+                        player);
+
+                request.getRequestDispatcher(
+                        "/equipment/equipmentGachaTop.jsp")
+                        .forward(
+                                request,
+                                response);
+
+                return;
+            }
+
+            List<EquipmentMaster> list =
+                    gachaDAO.executeTenGacha();
+
+            for (EquipmentMaster equipment
+                    : list) {
+
+                boxDAO.addEquipment(
+                        playerID,
+                        equipment.getEquipmentID());
+            }
+
+            boolean hasUltraRare =
+                    false;
+
+            for (EquipmentMaster equipment
+                    : list) {
+
+                if (equipment.getRarity()
+                        >= 5) {
+
+                    hasUltraRare =
+                            true;
+
+                    break;
+                }
+            }
+
+            request.setAttribute(
+                    "hasUltraRare",
+                    hasUltraRare);
+
+            request.setAttribute(
+                    "equipmentList",
+                    list);
+
+            request.getRequestDispatcher(
+                    "/equipment/equipmentTenResult.jsp")
+                    .forward(
+                            request,
+                            response);
+
+            return;
+        }
+
+        response.sendRedirect(
+                "EquipmentGachaServlet");
+    }
 }
+

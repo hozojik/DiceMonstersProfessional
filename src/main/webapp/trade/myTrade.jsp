@@ -1,19 +1,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
-
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
+<c:url var="monsterListCssUrl" value="/css/monsterList.css" />
+
 <!DOCTYPE html>
+<html lang="ja">
 
-<html>
 <head>
-
 <meta charset="UTF-8">
-
 <title>自分の出品一覧</title>
-
-<link rel="stylesheet" href="<c:url value='/css/monsterList.css' />">
-
+<link rel="stylesheet" href="<c:out value='${monsterListCssUrl}' />">
 </head>
 
 <body>
@@ -23,16 +20,14 @@
 	<c:choose>
 
 		<c:when test="${empty myTradeList}">
-
 			<p class="message">出品中のトレードはありません</p>
-
 		</c:when>
 
 		<c:otherwise>
 
 			<div class="trade-list">
 
-				<c:forEach var="trade" items="${myTradeList}">
+				<c:forEach var="myTrade" items="${myTradeList}">
 
 					<div class="trade-card">
 
@@ -42,13 +37,24 @@
 
 								<div class="trade-title">出品モンスター</div>
 
-								<div class="trade-monster-name">${trade.outMonsterName}</div>
+								<div class="trade-monster-name">
+									<c:out value="${myTrade.outMonsterName}" />
+								</div>
 
-								<div>★${trade.outMonsterRank}</div>
+								<div>
+									★
+									<c:out value="${myTrade.outMonsterRank}" />
+								</div>
 
-								<div>属性：${trade.outElement}</div>
+								<div>
+									属性：
+									<c:out value="${myTrade.outElement}" />
+								</div>
 
-								<div>Lv.${trade.outMonsterLevel}</div>
+								<div>
+									Lv.
+									<c:out value="${myTrade.outMonsterLevel}" />
+								</div>
 
 							</div>
 
@@ -58,11 +64,19 @@
 
 								<div class="trade-title">希望モンスター</div>
 
-								<div class="trade-monster-name">${trade.inMonsterName}</div>
+								<div class="trade-monster-name">
+									<c:out value="${myTrade.inMonsterName}" />
+								</div>
 
-								<div>★${trade.inMonsterRank}</div>
+								<div>
+									★
+									<c:out value="${myTrade.inMonsterRank}" />
+								</div>
 
-								<div>属性：${trade.inElement}</div>
+								<div>
+									属性：
+									<c:out value="${myTrade.inElement}" />
+								</div>
 
 								<div>Lv.？</div>
 
@@ -74,9 +88,11 @@
 
 							<form action="TradeDeleteServlet" method="post">
 
-								<input type="hidden" name="monsterTradeId"
-									value="${trade.monsterTradeId}"> <input type="submit"
-									value="出品を取り消す">
+								<input type="hidden" name="tradeCsrfToken"
+									value="<c:out value='${tradeCsrfToken}' />"> <input
+									type="hidden" name="monsterTradeId"
+									value="<c:out value='${myTrade.monsterTradeId}' />"> <input
+									type="submit" value="出品を取り消す">
 
 							</form>
 
@@ -93,9 +109,7 @@
 	</c:choose>
 
 	<div class="page-area">
-
 		<a href="TradeServlet"> トレード一覧へ戻る </a>
-
 	</div>
 
 </body>

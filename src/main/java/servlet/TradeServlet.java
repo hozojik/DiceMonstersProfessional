@@ -22,54 +22,122 @@ public class TradeServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+	private static final String ERROR_SESSION_KEY = "error";
+
+	private static final String ERROR_ATTRIBUTE = "error";
+	private static final String ITEM_TRADE_LIST_ATTRIBUTE = "itemTradeList";
+	private static final String MONSTER_TRADE_LIST_ATTRIBUTE = "monsterTradeList";
+
+	private static final String LOGIN_SERVLET_PATH = "LoginServlet";
+	private static final String TRADE_TOP_JSP_PATH = "trade/tradeTop.jsp";
+
+	private static final String ERROR_LOG_PREFIX = "TradeServlet Error : ";
+
+	@Override
 	protected void doGet(
 			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
 		HttpSession session = request.getSession();
-
-		Player loginPlayer = (Player) session.getAttribute(
-				"loginPlayer");
+		Player loginPlayer = getLoginPlayer(session);
 
 		if (loginPlayer == null) {
-
-			response.sendRedirect(
-					"LoginServlet");
-
+			redirectToLogin(response);
 			return;
 		}
 
-		String error = (String) session.getAttribute(
-				"error");
+		int playerId = loginPlayer.getPlayerId();
 
-		if (error != null) {
+		setItemTradeListAttribute(
+				request,
+				playerId);
 
-			System.out.println(
-					"TradeServlet Error : "
-							+ error);
-		}
+		setMonsterTradeListAttribute(
+				request,
+				playerId);
+
+		moveFlashErrorToRequest(
+				request,
+				session);
+
+		forwardToTradeTop(
+				request,
+				response);
+	}
+
+	private Player getLoginPlayer(HttpSession session) {
+		return (Player) session.getAttribute(
+				LOGIN_PLAYER_SESSION_KEY);
+	}
+
+	private void setItemTradeListAttribute(
+			HttpServletRequest request,
+			int playerId) {
 
 		ItemTradeDAO itemTradeDAO = new ItemTradeDAO();
 
 		List<ItemTrade> itemTradeList = itemTradeDAO.findAll(
-				loginPlayer.getPlayerId());
+				playerId);
 
 		request.setAttribute(
-				"itemTradeList",
+				ITEM_TRADE_LIST_ATTRIBUTE,
 				itemTradeList);
+	}
+
+	private void setMonsterTradeListAttribute(
+			HttpServletRequest request,
+			int playerId) {
 
 		MonsterTradeDAO monsterTradeDAO = new MonsterTradeDAO();
 
 		List<MonsterTrade> monsterTradeList = monsterTradeDAO.findAll(
-				loginPlayer.getPlayerId());
+				playerId);
 
 		request.setAttribute(
-				"monsterTradeList",
+				MONSTER_TRADE_LIST_ATTRIBUTE,
 				monsterTradeList);
+	}
+
+	private void moveFlashErrorToRequest(
+			HttpServletRequest request,
+			HttpSession session) {
+
+		String errorMessage = (String) session.getAttribute(
+				ERROR_SESSION_KEY);
+
+		if (errorMessage == null) {
+			return;
+		}
+
+		System.out.println(
+				ERROR_LOG_PREFIX
+						+ errorMessage);
+
+		request.setAttribute(
+				ERROR_ATTRIBUTE,
+				errorMessage);
+
+		session.removeAttribute(
+				ERROR_SESSION_KEY);
+	}
+
+	private void redirectToLogin(
+			HttpServletResponse response)
+			throws IOException {
+
+		response.sendRedirect(
+				LOGIN_SERVLET_PATH);
+	}
+
+	private void forwardToTradeTop(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
 
 		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"trade/tradeTop.jsp");
+				TRADE_TOP_JSP_PATH);
 
 		dispatcher.forward(
 				request,

@@ -86,7 +86,7 @@ protected void doPost(
             return;
         }
 
-        if (boxDAO.isEquipped(
+        if (boxDAO.isUsedEquipment(
                 equipmentboxID)) {
 
             request.setAttribute(
@@ -107,7 +107,7 @@ protected void doPost(
         }
 
         boolean result =
-                boxDAO.sellEquipment(
+                boxDAO.deleteEquipment(
                         equipmentboxID);
 
         if (result) {

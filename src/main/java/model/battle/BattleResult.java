@@ -72,8 +72,8 @@ public class BattleResult {
 		return beforeLevel;
 	}
 
-	public void setBeforeLevel(int beforLevel) {
-		this.beforeLevel = beforLevel;
+	public void setBeforeLevel(int beforeLevel) {
+		this.beforeLevel = beforeLevel;
 	}
 
 	public int getAfterLevel() {

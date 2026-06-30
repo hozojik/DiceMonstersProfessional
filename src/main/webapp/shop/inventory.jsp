@@ -5,21 +5,6 @@ pageEncoding="UTF-8"%>
 <%@ taglib prefix="c"
 uri="jakarta.tags.core"%>
 
-<%@ page import="java.util.List" %>
-<%@ page import="model.ItemBox" %>
-<%@ page import="model.EquipmentMaster" %>
-
-<%@ page import="dao.EquipmentBoxDAO" %>
-<%@ page import="model.KozinMonster" %>
-
-
-
-<%
-List<EquipmentMaster> equipmentList =
-(List<EquipmentMaster>)
-request.getAttribute(
-        "equipmentList");
-%>
 
 <!DOCTYPE html>
 
@@ -164,163 +149,141 @@ ${item.sellPrice} G
 
 <c:if test="${not sellMode}">
 
-<br>
+    <br>
 
-<hr>
+    <hr>
 
-<h1>所持装備一覧</h1>
+    <h1>所持装備一覧</h1>
 
-<div class="inventory-box">
+    <div class="inventory-box">
 
-<table class="game-table">
+        <table class="game-table">
 
-<tr>
+            <tr>
 
-<th>装備名</th>
-<th>レア度</th>
-<th>HP補正</th>
-<th>AT補正</th>
-<th>効果</th>
-<th>装備中モンスター</th>
-<th>売却価格</th>
+                <th>装備名</th>
+                <th>レア度</th>
+                <th>HP補正</th>
+                <th>AT補正</th>
+                <th>効果</th>
+                <th>装備中モンスター</th>
+                <th>売却価格</th>
 
-</tr>
+            </tr>
 
-<%
-if(equipmentList != null){
+            <c:forEach var="equipment"
+                       items="${equipmentList}">
 
-    for(EquipmentMaster eq
-            : equipmentList){
+                <c:set var="equippedMonster"
+       value="${equippedMonsterMap[equipment.equipmentboxID]}" />
+       
+                <tr>
 
-        EquipmentBoxDAO equipDao =
-                new EquipmentBoxDAO();
+                    <td>
+                        <c:out value="${equipment.equipmentName}" />
+                    </td>
 
-        KozinMonster equippedMonster =
-                equipDao.findEquippedMonster(
-                        eq.getEquipmentboxID());
-%>
+                    <td>
 
-<tr>
+                        <c:choose>
 
-<td>
-<%= eq.getEquipmentName() %>
-</td>
+                            <c:when test="${equipment.rarity == 1}">
+                                <span class="n">N</span>
+                            </c:when>
 
-<td>
+                            <c:when test="${equipment.rarity == 2}">
+                                <span class="r">R</span>
+                            </c:when>
 
-<%
-switch(eq.getRarity()){
+                            <c:when test="${equipment.rarity == 3}">
+                                <span class="sr">SR</span>
+                            </c:when>
 
-case 1:
-%>
-<span class="n">N</span>
-<%
-break;
+                            <c:when test="${equipment.rarity == 4}">
+                                <span class="ssr">SSR</span>
+                            </c:when>
 
-case 2:
-%>
-<span class="r">R</span>
-<%
-break;
+                            <c:otherwise>
+                                <span class="ur">UR</span>
+                            </c:otherwise>
 
-case 3:
-%>
-<span class="sr">SR</span>
-<%
-break;
+                        </c:choose>
 
-case 4:
-%>
-<span class="ssr">SSR</span>
-<%
-break;
+                    </td>
 
-default:
-%>
-<span class="ur">UR</span>
-<%
-}
-%>
+                    <td>
+                        +${equipment.addHp}
+                    </td>
 
-</td>
+                    <td>
+                        +${equipment.addAt}
+                    </td>
 
-<td>
-+<%= eq.getAddHp() %>
-</td>
+                    <td>
+                        <c:out value="${equipment.equipmentEffect}" />
+                    </td>
 
-<td>
-+<%= eq.getAddAt() %>
-</td>
+                    <td>
 
-<td>
-<%= eq.getEquipmentEffect() %>
-</td>
+                        <c:choose>
 
+                            <c:when test="${not empty equippedMonster}">
 
-<td>
+                                <a class="equip-monster-card"
+                                   href="MonsterDetailServlet?monsterBoxId=${equippedMonster.monsterBoxId}&source=inventory">
 
-<%
-if(equippedMonster != null){
-%>
+                                    <div class="equip-monster-frame">
 
-<a class="equip-monster-card"
-   href="MonsterDetailServlet?monsterBoxId=<%= equippedMonster.getMonsterBoxId() %>&source=inventory">
-   
-    <div class="equip-monster-frame">
+                                        <img
+                                            class="equip-monster-img"
+                                            src="${pageContext.request.contextPath}/images/monster/${equippedMonster.monsterId}.png"
+                                            alt="${equippedMonster.monsterName}"
+                                            onerror="this.src='${pageContext.request.contextPath}/images/monster/1.png'">
 
-        <img
-            class="equip-monster-img"
-            src="${pageContext.request.contextPath}/images/monster/<%= equippedMonster.getMonsterId() %>.png"
-            alt="<%= equippedMonster.getMonsterName() %>"
-            onerror="this.src='${pageContext.request.contextPath}/images/monster/1.png'">
+                                    </div>
+
+                                    <div class="equip-monster-info">
+
+                                        <span class="equip-monster-name">
+                                            <c:out value="${equippedMonster.monsterName}" />
+                                        </span>
+
+                                        <span class="equip-monster-view">
+                                            ▶ 詳細を見る
+                                        </span>
+
+                                    </div>
+
+                                </a>
+
+                            </c:when>
+
+                            <c:otherwise>
+
+                                <span class="not-equipped">
+                                    未装備
+                                </span>
+
+                            </c:otherwise>
+
+                        </c:choose>
+
+                    </td>
+
+                    <td>
+                        ${equipment.sellPrice} G
+                    </td>
+
+                </tr>
+
+            </c:forEach>
+
+        </table>
 
     </div>
-
-    <div class="equip-monster-info">
-
-        <span class="equip-monster-name">
-            <%= equippedMonster.getMonsterName() %>
-        </span>
-
-        <span class="equip-monster-view">
-            ▶ 詳細を見る
-        </span>
-
-    </div>
-
-</a>
-
-<%
-}else{
-%>
-
-<span class="not-equipped">
-未装備
-</span>
-
-<%
-}
-%>
-
-</td>
-
-<td>
-<%= eq.getSellPrice() %> G
-</td>
-
-</tr>
-
-<%
-    }
-}
-%>
-
-
-</table>
-
-</div>
 
 </c:if>
+
 
 <br><br>
 

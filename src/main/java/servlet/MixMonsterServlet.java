@@ -20,153 +20,298 @@ import util.PaginationUtil;
 
 @WebServlet("/MixMonsterServlet")
 public class MixMonsterServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
-	protected void doGet(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	private static final int MONSTERS_PER_PAGE = 12;
+	private static final int MINIMUM_MIX_LEVEL = 10;
+
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+	private static final String FIRST_MIX_MONSTER_SESSION_KEY = "mixMonster1";
+	private static final String SECOND_MIX_MONSTER_SESSION_KEY = "mixMonster2";
+	private static final String ERROR_MESSAGE_SESSION_KEY = "errorMessage";
+
+	private static final String MONSTER_LIST_ATTRIBUTE = "monsterList";
+	private static final String CURRENT_PAGE_ATTRIBUTE = "currentPage";
+	private static final String HAS_NEXT_PAGE_ATTRIBUTE = "hasNextPage";
+	private static final String TOTAL_COUNT_ATTRIBUTE = "totalCount";
+	private static final String MAX_PAGE_ATTRIBUTE = "maxPage";
+	private static final String FIRST_MIX_MONSTER_ID_ATTRIBUTE = "mixMonster1";
+	private static final String SECOND_MIX_MONSTER_ID_ATTRIBUTE = "mixMonster2";
+	private static final String FIRST_MIX_MONSTER_ATTRIBUTE = "mix1";
+	private static final String SECOND_MIX_MONSTER_ATTRIBUTE = "mix2";
+	private static final String TOTAL_OWNED_MONSTER_COUNT_ATTRIBUTE = "totalOwnedMonsterCount";
+	private static final String TOTAL_MIX_ELIGIBLE_MONSTER_COUNT_ATTRIBUTE = "totalMixEligibleMonsterCount";
+
+	private static final String LOGIN_SERVLET_PATH = "/LoginServlet";
+	private static final String MIX_MONSTER_JSP_PATH = "/WEB-INF/mixMonster.jsp";
+
+	@Override
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
 		HttpSession session = request.getSession(false);
-
-		if (session == null) {
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
-			return;
-		}
-
-		Player loginPlayer = (Player) session.getAttribute(
-				"loginPlayer");
+		Player loginPlayer = getLoginPlayer(session);
 
 		if (loginPlayer == null) {
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
+			redirectToLogin(request, response);
 			return;
 		}
 
+		int playerId = loginPlayer.getPlayerId();
+		MonsterSearchCondition searchCondition = new MonsterSearchCondition(request);
+		int currentPage = PaginationUtil.getPage(request);
 
-		MonsterboxDAO dao = new MonsterboxDAO();
+		MonsterboxDAO monsterBoxDao = new MonsterboxDAO();
 
-		MonsterSearchCondition condition = new MonsterSearchCondition(
-				request);
+		List<KozinMonster> mixCandidateMonsters = findMixCandidateMonsters(
+				monsterBoxDao,
+				playerId,
+				searchCondition,
+				currentPage);
 
-		int page = PaginationUtil.getPage(
-				request);
+		PageInfo pageInfo = createPageInfo(
+				monsterBoxDao,
+				playerId,
+				searchCondition,
+				currentPage);
 
-		int limit = 12;
-		
-		List<KozinMonster> monsterList =
-				dao.findMonsterListPaging(
-						loginPlayer.getPlayerId(),
-						condition.getMonsterName(),
-						condition.getSort(),
-						condition.getElement(),
-						condition.getRank(),
-						condition.getGender(),
-						10,
-						page,
-						limit);
-		
-		int totalCount =
-				dao.getMonsterListCount(
-						loginPlayer.getPlayerId(),
-						condition.getMonsterName(),
-						condition.getElement(),
-						condition.getRank(),
-						condition.getGender(),
-						10);
-		
-		PageInfo pageInfo =
-				new PageInfo(
-						page,
-						limit,
-						totalCount);
+		Integer firstMixMonsterBoxId = getSelectedMonsterBoxId(
+				session,
+				FIRST_MIX_MONSTER_SESSION_KEY);
 
-		Integer mixMonster1 = (Integer) session.getAttribute(
-				"mixMonster1");
+		Integer secondMixMonsterBoxId = getSelectedMonsterBoxId(
+				session,
+				SECOND_MIX_MONSTER_SESSION_KEY);
 
-		Integer mixMonster2 = (Integer) session.getAttribute(
-				"mixMonster2");
+		KozinMonster firstMixMonster = findSelectedMonster(
+				monsterBoxDao,
+				firstMixMonsterBoxId,
+				playerId);
 
-		KozinMonster mix1 = null;
-		KozinMonster mix2 = null;
+		KozinMonster secondMixMonster = findSelectedMonster(
+				monsterBoxDao,
+				secondMixMonsterBoxId,
+				playerId);
 
-		if (mixMonster1 != null) {
+		int totalOwnedMonsterCount = countOwnedMonsters(
+				monsterBoxDao,
+				playerId);
 
-			mix1 = dao.findBattleMonster(
-					mixMonster1);
+		int totalMixEligibleMonsterCount = countMixEligibleMonsters(
+				monsterBoxDao,
+				playerId);
+
+		moveErrorMessageToRequest(request, session);
+
+		setMonsterListAttributes(
+				request,
+				mixCandidateMonsters,
+				pageInfo,
+				totalOwnedMonsterCount,
+				totalMixEligibleMonsterCount);
+
+		setSelectedMonsterAttributes(
+				request,
+				firstMixMonsterBoxId,
+				secondMixMonsterBoxId,
+				firstMixMonster,
+				secondMixMonster);
+
+		forwardToMixMonsterPage(request, response);
+	}
+
+	@Override
+	protected void doPost(HttpServletRequest request, HttpServletResponse response)
+			throws ServletException, IOException {
+
+		doGet(request, response);
+	}
+
+	private Player getLoginPlayer(HttpSession session) {
+
+		if (session == null) {
+			return null;
 		}
 
-		if (mixMonster2 != null) {
+		return (Player) session.getAttribute(LOGIN_PLAYER_SESSION_KEY);
+	}
 
-			mix2 = dao.findBattleMonster(
-					mixMonster2);
+	private List<KozinMonster> findMixCandidateMonsters(
+			MonsterboxDAO monsterBoxDao,
+			int playerId,
+			MonsterSearchCondition searchCondition,
+			int currentPage) {
+
+		return monsterBoxDao.findMonsterListPaging(
+				playerId,
+				searchCondition.getMonsterName(),
+				searchCondition.getSort(),
+				searchCondition.getElement(),
+				searchCondition.getRank(),
+				searchCondition.getGender(),
+				MINIMUM_MIX_LEVEL,
+				currentPage,
+				MONSTERS_PER_PAGE);
+	}
+
+	private PageInfo createPageInfo(
+			MonsterboxDAO monsterBoxDao,
+			int playerId,
+			MonsterSearchCondition searchCondition,
+			int currentPage) {
+
+		int totalMonsterCount = monsterBoxDao.getMonsterListCount(
+				playerId,
+				searchCondition.getMonsterName(),
+				searchCondition.getElement(),
+				searchCondition.getRank(),
+				searchCondition.getGender(),
+				MINIMUM_MIX_LEVEL);
+
+		return new PageInfo(
+				currentPage,
+				MONSTERS_PER_PAGE,
+				totalMonsterCount);
+	}
+
+	private int countOwnedMonsters(
+			MonsterboxDAO monsterBoxDao,
+			int playerId) {
+
+		return monsterBoxDao.getMonsterListCount(
+				playerId,
+				null,
+				null,
+				null,
+				null,
+				null);
+	}
+
+	private int countMixEligibleMonsters(
+			MonsterboxDAO monsterBoxDao,
+			int playerId) {
+
+		return monsterBoxDao.getMonsterListCount(
+				playerId,
+				null,
+				null,
+				null,
+				null,
+				MINIMUM_MIX_LEVEL);
+	}
+
+	private Integer getSelectedMonsterBoxId(
+			HttpSession session,
+			String sessionAttributeName) {
+
+		return (Integer) session.getAttribute(sessionAttributeName);
+	}
+
+	private KozinMonster findSelectedMonster(
+			MonsterboxDAO monsterBoxDao,
+			Integer monsterBoxId,
+			int playerId) {
+
+		if (monsterBoxId == null) {
+			return null;
 		}
 
-		String errorMessage = (String) session.getAttribute(
-				"errorMessage");
+		return monsterBoxDao.findBattleMonster(
+				monsterBoxId,
+				playerId);
+	}
+
+	private void moveErrorMessageToRequest(
+			HttpServletRequest request,
+			HttpSession session) {
+
+		String errorMessage = (String) session.getAttribute(ERROR_MESSAGE_SESSION_KEY);
 
 		request.setAttribute(
-				"errorMessage",
+				ERROR_MESSAGE_SESSION_KEY,
 				errorMessage);
 
-		session.removeAttribute(
-				"errorMessage");
+		session.removeAttribute(ERROR_MESSAGE_SESSION_KEY);
+	}
+
+	private void setMonsterListAttributes(
+			HttpServletRequest request,
+			List<KozinMonster> mixCandidateMonsters,
+			PageInfo pageInfo,
+			int totalOwnedMonsterCount,
+			int totalMixEligibleMonsterCount) {
 
 		request.setAttribute(
-				"monsterList",
-				monsterList);
-		
+				MONSTER_LIST_ATTRIBUTE,
+				mixCandidateMonsters);
+
 		request.setAttribute(
-				"currentPage",
+				CURRENT_PAGE_ATTRIBUTE,
 				pageInfo.getPage());
 
 		request.setAttribute(
-				"hasNextPage",
+				HAS_NEXT_PAGE_ATTRIBUTE,
 				pageInfo.isHasNextPage());
 
 		request.setAttribute(
-				"totalCount",
+				TOTAL_COUNT_ATTRIBUTE,
 				pageInfo.getTotalCount());
-		
+
 		request.setAttribute(
-				"maxPage",
+				MAX_PAGE_ATTRIBUTE,
 				pageInfo.getMaxPage());
 
 		request.setAttribute(
-				"mixMonster1",
-				mixMonster1);
+				TOTAL_OWNED_MONSTER_COUNT_ATTRIBUTE,
+				totalOwnedMonsterCount);
 
 		request.setAttribute(
-				"mixMonster2",
-				mixMonster2);
-
-		request.setAttribute(
-				"mix1",
-				mix1);
-
-		request.setAttribute(
-				"mix2",
-				mix2);
-
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/WEB-INF/mixMonster.jsp");
-
-		dispatcher.forward(
-				request,
-				response);
+				TOTAL_MIX_ELIGIBLE_MONSTER_COUNT_ATTRIBUTE,
+				totalMixEligibleMonsterCount);
 	}
 
-	protected void doPost(
+	private void setSelectedMonsterAttributes(
+			HttpServletRequest request,
+			Integer firstMixMonsterBoxId,
+			Integer secondMixMonsterBoxId,
+			KozinMonster firstMixMonster,
+			KozinMonster secondMixMonster) {
+
+		request.setAttribute(
+				FIRST_MIX_MONSTER_ID_ATTRIBUTE,
+				firstMixMonsterBoxId);
+
+		request.setAttribute(
+				SECOND_MIX_MONSTER_ID_ATTRIBUTE,
+				secondMixMonsterBoxId);
+
+		request.setAttribute(
+				FIRST_MIX_MONSTER_ATTRIBUTE,
+				firstMixMonster);
+
+		request.setAttribute(
+				SECOND_MIX_MONSTER_ATTRIBUTE,
+				secondMixMonster);
+	}
+
+	private void redirectToLogin(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ LOGIN_SERVLET_PATH);
+	}
+
+	private void forwardToMixMonsterPage(
 			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		doGet(
-				request,
-				response);
-	}
+		RequestDispatcher dispatcher = request.getRequestDispatcher(MIX_MONSTER_JSP_PATH);
 
+		dispatcher.forward(request, response);
+	}
 }

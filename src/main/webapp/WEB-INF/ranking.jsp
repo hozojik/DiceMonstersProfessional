@@ -1,16 +1,29 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
-
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
-<!DOCTYPE html>
+<c:url var="backgroundImageUrl"
+	value="/images/loginRegisterDesign/default.png" />
 
-<html>
+<c:url var="totalRankingUrl" value="/RankingServlet">
+	<c:param name="type" value="total" />
+</c:url>
+
+<c:url var="monthlyRankingUrl" value="/RankingServlet">
+	<c:param name="type" value="monthly" />
+</c:url>
+
+<c:url var="weeklyRankingUrl" value="/RankingServlet">
+	<c:param name="type" value="weekly" />
+</c:url>
+
+<c:url var="topServletUrl" value="/TopServlet" />
+
+<!DOCTYPE html>
+<html lang="ja">
 
 <head>
-
 <meta charset="UTF-8">
-
 <title>ランキング</title>
 
 <style>
@@ -18,7 +31,7 @@ body {
 	margin: 0;
 	padding: 30px;
 	background: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .35)),
-		url("${pageContext.request.contextPath}/images/loginRegisterDesign/default.png");
+		url("<c:out value='${backgroundImageUrl}' />");
 	background-size: cover;
 	background-position: center;
 	background-repeat: no-repeat;
@@ -180,7 +193,6 @@ body {
 	}
 }
 </style>
-
 </head>
 
 <body>
@@ -191,34 +203,47 @@ body {
 
 		<div class="tabs">
 
-			<a href="RankingServlet?type=total"
-				class="${type eq 'total' || empty type ? 'active' : ''}"> 通算 </a> <a
-				href="RankingServlet?type=monthly"
-				class="${type eq 'monthly' ? 'active' : ''}"> 月間 </a> <a
-				href="RankingServlet?type=weekly"
-				class="${type eq 'weekly' ? 'active' : ''}"> 週間 </a>
+			<a href="<c:out value='${totalRankingUrl}' />"
+				<c:if test="${type eq 'total' || empty type}">class="active"</c:if>>
+				通算 </a> <a href="<c:out value='${monthlyRankingUrl}' />"
+				<c:if test="${type eq 'monthly'}">class="active"</c:if>> 月間 </a> <a
+				href="<c:out value='${weeklyRankingUrl}' />"
+				<c:if test="${type eq 'weekly'}">class="active"</c:if>> 週間 </a>
 
 		</div>
 
 		<c:choose>
 
 			<c:when test="${empty rankingList}">
-
 				<div class="no-data">ランキングデータがありません</div>
-
 			</c:when>
 
 			<c:otherwise>
 
 				<div class="rank-list">
 
-					<c:forEach var="player" items="${rankingList}" varStatus="status">
+					<c:forEach var="rankingPlayer" items="${rankingList}"
+						varStatus="rankingStatus">
 
-						<div
-							class="rank-card
-						${status.index == 0 ? 'gold' : ''}
-						${status.index == 1 ? 'silver' : ''}
-						${status.index == 2 ? 'bronze' : ''}">
+						<c:choose>
+							<c:when test="${rankingStatus.index == 0}">
+								<c:set var="rankCardClass" value="rank-card gold" />
+							</c:when>
+
+							<c:when test="${rankingStatus.index == 1}">
+								<c:set var="rankCardClass" value="rank-card silver" />
+							</c:when>
+
+							<c:when test="${rankingStatus.index == 2}">
+								<c:set var="rankCardClass" value="rank-card bronze" />
+							</c:when>
+
+							<c:otherwise>
+								<c:set var="rankCardClass" value="rank-card" />
+							</c:otherwise>
+						</c:choose>
+
+						<div class="<c:out value='${rankCardClass}' />">
 
 							<div class="rank-row">
 
@@ -227,38 +252,50 @@ body {
 									<div class="rank-position">
 
 										<c:choose>
+											<c:when test="${rankingStatus.index == 0}">
+												🥇
+											</c:when>
 
-											<c:when test="${status.index == 0}">
-											🥇
-										</c:when>
+											<c:when test="${rankingStatus.index == 1}">
+												🥈
+											</c:when>
 
-											<c:when test="${status.index == 1}">
-											🥈
-										</c:when>
-
-											<c:when test="${status.index == 2}">
-											🥉
-										</c:when>
+											<c:when test="${rankingStatus.index == 2}">
+												🥉
+											</c:when>
 
 											<c:otherwise>
-											${status.index + 1}位
-										</c:otherwise>
-
+												<c:out value="${rankingStatus.index + 1}" />位
+											</c:otherwise>
 										</c:choose>
 
 									</div>
 
-									<div class="rank-player">${player.playerName}</div>
+									<div class="rank-player">
+										<c:out value="${rankingPlayer.playerName}" />
+									</div>
 
 								</div>
 
 								<div class="rank-stats">
 
-									<div class="rank-stat">🏆 ${player.winCount} 勝</div>
+									<div class="rank-stat">
+										🏆
+										<c:out value="${rankingPlayer.winCount}" />
+										勝
+									</div>
 
-									<div class="rank-stat">⚔️ ${player.battleCount} 戦</div>
+									<div class="rank-stat">
+										⚔️
+										<c:out value="${rankingPlayer.battleCount}" />
+										戦
+									</div>
 
-									<div class="rank-stat">📈 ${player.winRate} %</div>
+									<div class="rank-stat">
+										📈
+										<c:out value="${rankingPlayer.winRate}" />
+										%
+									</div>
 
 								</div>
 
@@ -275,9 +312,8 @@ body {
 		</c:choose>
 
 		<div class="button-area">
-
-			<a href="TopServlet" class="top-button"> トップへ戻る </a>
-
+			<a href="<c:out value='${topServletUrl}' />" class="top-button">
+				トップへ戻る </a>
 		</div>
 
 	</div>

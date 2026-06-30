@@ -3,10 +3,6 @@
 
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
-<%@ page import="model.Player"%>
-<%@ page import="dao.ItemBoxDAO"%>
-<%@ page import="dao.PlayerDAO"%>
-
 <!DOCTYPE html>
 
 <html lang="ja">
@@ -31,95 +27,23 @@
 	opacity: .45;
 }
 
-@
-keyframes tutorialGlow { 0% {
-	transform: scale(1);
-	filter: brightness(1);
+@keyframes tutorialGlow {
+	0% {
+		transform: scale(1);
+		filter: brightness(1);
+	}
+
+	50% {
+		transform: scale(1.08);
+		filter: brightness(1.4);
+	}
+
+	100% {
+		transform: scale(1);
+		filter: brightness(1);
+	}
 }
 
-50
-
-
-%
-{
-transform
-
-
-:
-
-
-scale
-(
-
-
-1
-.08
-
-
-)
-;
-
-
-filter
-
-
-:
-
-
-brightness
-(
-
-
-1
-.4
-
-
-)
-;
-
-
-}
-100
-
-
-%
-{
-transform
-
-
-:
-
-
-scale
-(
-
-
-1
-
-
-)
-;
-
-
-filter
-
-
-:
-
-
-brightness
-(
-
-
-1
-
-
-)
-;
-
-
-}
-}
 .ten-highlight {
 	animation: tutorialGlow 1s infinite;
 	box-shadow: 0 0 30px gold;
@@ -174,7 +98,7 @@ brightness
 
 				<h2>チュートリアル</h2>
 
-				<p>まずは10連ガチャを引きましょう！</p>
+				<p>まずは10連ガチャを引きましょう！初回限定で10連ガチャは無料です。</p>
 
 				<p>10連ガチャ完了後に全機能が解放されます。</p>
 
@@ -187,60 +111,35 @@ brightness
 
 	<h1>ダイモンガチャ</h1>
 
-	<%
-	String message = (String) request.getAttribute("message");
-
-	if (message != null) {
-	%>
-
-	<div class="error-msg">
-
-		<%=message%>
-
-	</div>
-
-	<%
-	}
-	%>
+	<c:if test="${not empty message}">
+		<div class="error-msg">
+			<c:out value="${message}" />
+		</div>
+	</c:if>
 
 	<div class="gacha-container">
 
-		<%
-		Player player = (Player) session.getAttribute("loginPlayer");
+		<c:if test="${not empty sessionScope.loginPlayer}">
+			<div class="gacha-panel">
 
-		if (player != null) {
-			PlayerDAO playerDAO = new PlayerDAO();
+				<h2>現在の所持状況</h2>
 
-			ItemBoxDAO itemBoxDAO = new ItemBoxDAO();
+				<div class="player-info">
 
-			int currentGold = playerDAO.getGold(player.getPlayerId());
+					<div>
+						所持ゴールド：
+						<c:out value="${gold}" />G
+					</div>
 
-			int ticketCount = itemBoxDAO.getMonsterTicketCount(player.getPlayerId());
-		%>
+					<div>
+						モンスターガチャ券：
+						<c:out value="${ticketCount}" />枚
+					</div>
 
-		<div class="gacha-panel">
-
-			<h2>現在の所持状況</h2>
-
-			<div class="player-info">
-
-				<div>
-					所持ゴールド：
-					<%=currentGold%>G
-				</div>
-
-				<div>
-					モンスターガチャ券：
-					<%=ticketCount%>枚
 				</div>
 
 			</div>
-
-		</div>
-
-		<%
-		}
-		%>
+		</c:if>
 
 		<div class="gacha-panel">
 
@@ -266,7 +165,10 @@ brightness
 
 			<div class="gacha-button-area">
 
-				<form action="GachaServlet" method="post" class="gacha-form">
+				<form action="GachaServlet"
+      method="post"
+      class="gacha-form"
+      onsubmit="this.querySelector('button').disabled=true;">
 
 					<input type="hidden" name="mode" value="single">
 
@@ -280,7 +182,10 @@ brightness
 
 				</form>
 
-				<form action="GachaServlet" method="post" class="gacha-form">
+				<form action="GachaServlet"
+      method="post"
+      class="gacha-form"
+      onsubmit="this.querySelector('button').disabled=true;">
 
 					<input type="hidden" name="mode" value="ten">
 
@@ -302,11 +207,20 @@ brightness
 			<a class="${newPlayer ? 'disabled-link' : ''}"
 				href="${pageContext.request.contextPath}/EquipmentGachaServlet">
 
-				装備ガチャへ </a> <a class="${newPlayer ? 'disabled-link' : ''}"
-				href="GachaHistoryServlet"> ガチャ履歴を見る </a> <a
-				class="${newPlayer ? 'disabled-link' : ''}" href="TopServlet">
+				装備ガチャへ
+			</a>
 
-				トップへ戻る </a>
+			<a class="${newPlayer ? 'disabled-link' : ''}"
+				href="GachaHistoryServlet">
+
+				ガチャ履歴を見る
+			</a>
+
+			<a class="${newPlayer ? 'disabled-link' : ''}"
+				href="TopServlet">
+
+				トップへ戻る
+			</a>
 
 		</div>
 

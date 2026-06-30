@@ -16,80 +16,139 @@ import model.Player;
 
 @WebServlet("/MonsterDetailServlet")
 public class MonsterDetailServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
-	protected void doGet(HttpServletRequest request,
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+
+	private static final String MONSTER_BOX_ID_PARAMETER = "monsterBoxId";
+
+	private static final String SOURCE_PARAMETER = "source";
+
+	private static final String MONSTER_LIST_SERVLET_PATH = "/MonsterListServlet";
+
+	private static final String MONSTER_DETAIL_JSP_PATH = "/WEB-INF/monsterDetail.jsp";
+
+	@Override
+	protected void doGet(
+			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		HttpSession session = request.getSession(false);
+		Player loginPlayer = getLoginPlayer(
+				request);
 
-		if (session == null) {
-			response.sendRedirect(
-					request.getContextPath() + "/LoginServlet");
+		Integer monsterBoxId = getMonsterBoxId(
+				request);
+
+		if (monsterBoxId == null) {
+
+			redirectToMonsterList(
+					request,
+					response);
+
 			return;
 		}
 
-		Player loginPlayer = (Player) session.getAttribute("loginPlayer");
-
-		if (loginPlayer == null) {
-			response.sendRedirect(
-					request.getContextPath() + "/LoginServlet");
-			return;
-		}
-
-		String monsterBoxIdParam = request.getParameter("monsterBoxId");
-
-		if (monsterBoxIdParam == null
-				|| monsterBoxIdParam.isEmpty()) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/MonsterListServlet");
-			return;
-		}
-
-		int monsterBoxId;
-
-		try {
-			monsterBoxId = Integer.parseInt(monsterBoxIdParam);
-		} catch (NumberFormatException e) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/MonsterListServlet");
-			return;
-		}
-
-		MonsterboxDAO dao = new MonsterboxDAO();
-
-		KozinMonster monster = dao.findTrainingMonster(
+		KozinMonster monster = findOwnedMonster(
 				monsterBoxId,
 				loginPlayer.getPlayerId());
 
 		if (monster == null) {
 
-		    response.sendRedirect(
-		            request.getContextPath()
-		                    + "/MonsterListServlet");
-		    return;
+			redirectToMonsterList(
+					request,
+					response);
+
+			return;
 		}
 
-		String source =
-		        request.getParameter(
-		                "source");
+		setViewAttributes(
+				request,
+				monster);
+
+		forwardToMonsterDetailPage(
+				request,
+				response);
+	}
+
+	private Player getLoginPlayer(
+			HttpServletRequest request) {
+
+		HttpSession session = request.getSession(
+				false);
+
+		return (Player) session.getAttribute(
+				LOGIN_PLAYER_SESSION_KEY);
+	}
+
+	private Integer getMonsterBoxId(
+			HttpServletRequest request) {
+
+		String monsterBoxIdParameter = request.getParameter(
+				MONSTER_BOX_ID_PARAMETER);
+
+		if (monsterBoxIdParameter == null
+				|| monsterBoxIdParameter.isEmpty()) {
+
+			return null;
+		}
+
+		try {
+
+			return Integer.parseInt(
+					monsterBoxIdParameter);
+
+		} catch (NumberFormatException e) {
+
+			return null;
+		}
+	}
+
+	private KozinMonster findOwnedMonster(
+			int monsterBoxId,
+			int playerId) {
+
+		MonsterboxDAO monsterboxDao = new MonsterboxDAO();
+
+		return monsterboxDao.findTrainingMonster(
+				monsterBoxId,
+				playerId);
+	}
+
+	private void setViewAttributes(
+			HttpServletRequest request,
+			KozinMonster monster) {
+
+		String source = request.getParameter(
+				SOURCE_PARAMETER);
 
 		request.setAttribute(
-		        "source",
-		        source);
+				"source",
+				source);
 
 		request.setAttribute(
-		        "monster",
-		        monster);
+				"monster",
+				monster);
+	}
 
-		RequestDispatcher dispatcher =
-		        request.getRequestDispatcher(
-		                "/WEB-INF/monsterDetail.jsp");
+	private void redirectToMonsterList(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ MONSTER_LIST_SERVLET_PATH);
+	}
+
+	private void forwardToMonsterDetailPage(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
+
+		RequestDispatcher dispatcher = request.getRequestDispatcher(
+				MONSTER_DETAIL_JSP_PATH);
 
 		dispatcher.forward(
 				request,

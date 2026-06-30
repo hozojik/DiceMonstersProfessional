@@ -20,143 +20,162 @@ public class RegisterServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	protected void doGet(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	private static final int INITIAL_EQUIPMENT_GACHA_TICKET_ITEM_ID = 3;
+	private static final int INITIAL_EQUIPMENT_GACHA_TICKET_QUANTITY = 10;
+
+	private static final String CHARACTER_ENCODING = "UTF-8";
+
+	private static final String PLAYER_NAME_PARAMETER = "playerName";
+	private static final String PASSWORD_PARAMETER = "password";
+	private static final String CONFIRM_PASSWORD_PARAMETER = "confirmPassword";
+
+	private static final String ERROR_ATTRIBUTE = "error";
+
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+	private static final String PLAYER_ID_SESSION_KEY = "playerId";
+	private static final String NEW_PLAYER_SESSION_KEY = "newPlayer";
+
+	private static final String REGISTER_JSP_PATH = "/register.jsp";
+	private static final String TOP_SERVLET_PATH = "TopServlet";
+
+	private static final String REQUIRED_INPUT_ERROR = "全ての項目を入力してください";
+	private static final String PASSWORD_MISMATCH_ERROR = "パスワードが一致しません";
+	private static final String PLAYER_NAME_ALREADY_USED_ERROR = "そのユーザー名は既に使用されています";
+	private static final String REGISTRATION_FAILED_ERROR = "ユーザー登録に失敗しました";
+
+	@Override
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/register.jsp");
-
-		dispatcher.forward(
-				request,
-				response);
+		forwardToRegisterPage(request, response);
 	}
 
-	protected void doPost(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	@Override
+	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		request.setCharacterEncoding(
-				"UTF-8");
+		request.setCharacterEncoding(CHARACTER_ENCODING);
 
-		String playerName = request.getParameter(
-				"playerName");
+		String playerName = request.getParameter(PLAYER_NAME_PARAMETER);
+		String password = request.getParameter(PASSWORD_PARAMETER);
+		String confirmPassword = request.getParameter(CONFIRM_PASSWORD_PARAMETER);
 
-		String password = request.getParameter(
-				"password");
+		if (hasMissingInput(playerName, password, confirmPassword)) {
+			forwardToRegisterPageWithError(
+					request,
+					response,
+					REQUIRED_INPUT_ERROR);
+			return;
+		}
 
-		String confirmPassword = request.getParameter(
-				"confirmPassword");
+		if (!password.equals(confirmPassword)) {
+			forwardToRegisterPageWithError(
+					request,
+					response,
+					PASSWORD_MISMATCH_ERROR);
+			return;
+		}
 
-		if (playerName == null
+		RegisterDAO registerDao = new RegisterDAO();
+
+		if (registerDao.existsUserName(playerName)) {
+			forwardToRegisterPageWithError(
+					request,
+					response,
+					PLAYER_NAME_ALREADY_USED_ERROR);
+			return;
+		}
+
+		Player registrationPlayer = new Player(playerName, password);
+		int registeredPlayerId = registerDao.create(registrationPlayer);
+
+		if (registeredPlayerId <= 0) {
+			forwardToRegisterPageWithError(
+					request,
+					response,
+					REGISTRATION_FAILED_ERROR);
+			return;
+		}
+
+		grantInitialEquipmentGachaTickets(registeredPlayerId);
+
+		PlayerDAO playerDao = new PlayerDAO();
+		Player registeredPlayer = playerDao.findById(registeredPlayerId);
+
+		createAuthenticatedSession(
+				request,
+				registeredPlayer,
+				registeredPlayerId);
+
+		response.sendRedirect(TOP_SERVLET_PATH);
+	}
+
+	private boolean hasMissingInput(
+			String playerName,
+			String password,
+			String confirmPassword) {
+
+		return playerName == null
 				|| playerName.isEmpty()
 				|| password == null
 				|| password.isEmpty()
 				|| confirmPassword == null
-				|| confirmPassword.isEmpty()) {
+				|| confirmPassword.isEmpty();
+	}
 
-			request.setAttribute(
-					"error",
-					"全ての項目を入力してください");
+	private void grantInitialEquipmentGachaTickets(int playerId) {
 
-			RequestDispatcher dispatcher = request.getRequestDispatcher(
-					"/register.jsp");
+		ItemBoxDAO itemBoxDao = new ItemBoxDAO();
 
-			dispatcher.forward(
-					request,
-					response);
+		itemBoxDao.addItem(
+				playerId,
+				INITIAL_EQUIPMENT_GACHA_TICKET_ITEM_ID,
+				INITIAL_EQUIPMENT_GACHA_TICKET_QUANTITY);
+	}
 
-			return;
+	private void createAuthenticatedSession(
+			HttpServletRequest request,
+			Player registeredPlayer,
+			int registeredPlayerId) {
+
+		HttpSession currentSession = request.getSession(false);
+
+		if (currentSession != null) {
+			currentSession.invalidate();
 		}
 
-		if (!password.equals(
-				confirmPassword)) {
+		HttpSession authenticatedSession = request.getSession(true);
 
-			request.setAttribute(
-					"error",
-					"パスワードが一致しません");
+		authenticatedSession.setAttribute(
+				LOGIN_PLAYER_SESSION_KEY,
+				registeredPlayer);
 
-			RequestDispatcher dispatcher = request.getRequestDispatcher(
-					"/register.jsp");
+		authenticatedSession.setAttribute(
+				PLAYER_ID_SESSION_KEY,
+				registeredPlayerId);
 
-			dispatcher.forward(
-					request,
-					response);
+		authenticatedSession.setAttribute(
+				NEW_PLAYER_SESSION_KEY,
+				true);
+	}
 
-			return;
-		}
+	private void forwardToRegisterPageWithError(
+			HttpServletRequest request,
+			HttpServletResponse response,
+			String errorMessage)
+			throws ServletException, IOException {
 
-		RegisterDAO dao = new RegisterDAO();
+		request.setAttribute(ERROR_ATTRIBUTE, errorMessage);
+		forwardToRegisterPage(request, response);
+	}
 
-		if (dao.existsUserName(
-				playerName)) {
+	private void forwardToRegisterPage(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
 
-			request.setAttribute(
-					"error",
-					"そのユーザー名は既に使用されています");
+		RequestDispatcher dispatcher = request.getRequestDispatcher(REGISTER_JSP_PATH);
 
-			RequestDispatcher dispatcher = request.getRequestDispatcher(
-					"/register.jsp");
-
-			dispatcher.forward(
-					request,
-					response);
-
-			return;
-		}
-
-		Player player = new Player(
-				playerName,
-				password);
-
-		int playerId = dao.create(
-				player);
-
-		if (playerId > 0) {
-
-			ItemBoxDAO itemBoxDao = new ItemBoxDAO();
-
-			itemBoxDao.addItem(
-					playerId,
-					5,
-					10);
-
-			PlayerDAO playerDao = new PlayerDAO();
-
-			Player loginPlayer = playerDao.findById(
-					playerId);
-
-			HttpSession session = request.getSession();
-
-			session.setAttribute(
-					"loginPlayer",
-					loginPlayer);
-
-			session.setAttribute(
-					"playerId",
-					playerId);
-
-			session.setAttribute(
-					"newPlayer",
-					true);
-
-			response.sendRedirect(
-					"TopServlet");
-
-		} else {
-
-			request.setAttribute(
-					"error",
-					"ユーザー登録に失敗しました");
-
-			RequestDispatcher dispatcher = request.getRequestDispatcher(
-					"/register.jsp");
-
-			dispatcher.forward(
-					request,
-					response);
-		}
+		dispatcher.forward(request, response);
 	}
 }

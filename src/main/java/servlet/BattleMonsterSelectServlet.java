@@ -24,99 +24,122 @@ public class BattleMonsterSelectServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
+	private static final String LOGIN_PLAYER_SESSION_KEY =
+			"loginPlayer";
+
+	private static final int MONSTERS_PER_PAGE = 12;
+
 	@Override
 	protected void doGet(
 			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		HttpSession session = request.getSession(
-				false);
+		HttpSession session =
+				request.getSession(false);
 
-		if (session == null) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
-
-			return;
-		}
-
-		Player loginPlayer = (Player) session.getAttribute(
-				"loginPlayer");
+		Player loginPlayer =
+				getLoginPlayer(session);
 
 		if (loginPlayer == null) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
-
+			redirectToLogin(
+					request,
+					response);
 			return;
 		}
 
-		String enemyPlayerIdParam = request.getParameter(
-				"enemyPlayerId");
+		String enemyPlayerIdParam =
+				request.getParameter("enemyPlayerId");
 
 		if (enemyPlayerIdParam == null
-				|| enemyPlayerIdParam.isEmpty()) {
+				|| enemyPlayerIdParam.isBlank()) {
 
 			response.sendRedirect(
 					request.getContextPath()
 							+ "/BattlePlayerServlet");
-
 			return;
 		}
 
-		int enemyPlayerId = Integer.parseInt(
-				enemyPlayerIdParam);
+		int enemyPlayerId;
 
-		PlayerDAO playerDao = new PlayerDAO();
+		try {
 
-		Player enemyPlayer = playerDao.findById(
-				enemyPlayerId);
+			enemyPlayerId =
+					Integer.parseInt(enemyPlayerIdParam);
+
+		} catch (NumberFormatException e) {
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/BattlePlayerServlet");
+			return;
+		}
+
+		if (enemyPlayerId <= 0) {
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/BattlePlayerServlet");
+			return;
+		}
+
+		if (enemyPlayerId == loginPlayer.getPlayerId()) {
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/BattlePlayerServlet");
+			return;
+		}
+
+		PlayerDAO playerDao =
+				new PlayerDAO();
+
+		Player enemyPlayer =
+				playerDao.findById(enemyPlayerId);
 
 		if (enemyPlayer == null) {
 
 			response.sendRedirect(
 					request.getContextPath()
 							+ "/BattlePlayerServlet");
-
 			return;
 		}
 
-		MonsterSearchCondition condition = new MonsterSearchCondition(
-				request);
+		MonsterSearchCondition condition =
+				new MonsterSearchCondition(request);
 
-		int page = PaginationUtil.getPage(
-				request);
+		int page =
+				PaginationUtil.getPage(request);
 
-		int limit = 12;
+		MonsterboxDAO monsterDao =
+				new MonsterboxDAO();
 
-		MonsterboxDAO monsterDao = new MonsterboxDAO();
+		List<KozinMonster> monsterList =
+				monsterDao.findMonsterListPaging(
+						enemyPlayerId,
+						condition.getMonsterName(),
+						condition.getSort(),
+						condition.getElement(),
+						condition.getRank(),
+						condition.getGender(),
+						null,
+						page,
+						MONSTERS_PER_PAGE);
 
-		List<KozinMonster> monsterList = monsterDao.findMonsterListPaging(
-				enemyPlayerId,
-				condition.getMonsterName(),
-				condition.getSort(),
-				condition.getElement(),
-				condition.getRank(),
-				condition.getGender(),
-				null,
-				page,
-				limit);
+		int totalCount =
+				monsterDao.getMonsterListCount(
+						enemyPlayerId,
+						condition.getMonsterName(),
+						condition.getElement(),
+						condition.getRank(),
+						condition.getGender(),
+						null);
 
-		int totalCount = monsterDao.getMonsterListCount(
-				enemyPlayerId,
-				condition.getMonsterName(),
-				condition.getElement(),
-				condition.getRank(),
-				condition.getGender(),
-				null);
-
-		PageInfo pageInfo = new PageInfo(
-				page,
-				limit,
-				totalCount);
+		PageInfo pageInfo =
+				new PageInfo(
+						page,
+						MONSTERS_PER_PAGE,
+						totalCount);
 
 		session.setAttribute(
 				"enemyPlayerId",
@@ -145,13 +168,14 @@ public class BattleMonsterSelectServlet extends HttpServlet {
 		request.setAttribute(
 				"totalCount",
 				pageInfo.getTotalCount());
-		
+
 		request.setAttribute(
 				"maxPage",
 				pageInfo.getMaxPage());
 
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/WEB-INF/battleMonsterSelect.jsp");
+		RequestDispatcher dispatcher =
+				request.getRequestDispatcher(
+						"/WEB-INF/battleMonsterSelect.jsp");
 
 		dispatcher.forward(
 				request,
@@ -169,4 +193,24 @@ public class BattleMonsterSelectServlet extends HttpServlet {
 				response);
 	}
 
+	private Player getLoginPlayer(
+			HttpSession session) {
+
+		if (session == null) {
+			return null;
+		}
+
+		return (Player) session.getAttribute(
+				LOGIN_PLAYER_SESSION_KEY);
+	}
+
+	private void redirectToLogin(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ "/LoginServlet");
+	}
 }

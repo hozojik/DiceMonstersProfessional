@@ -8,121 +8,120 @@ import model.MonsterMaster;
 
 public class GachaDAO {
 
+    private static final int RANK_1 = 1;
+    private static final int RANK_2 = 2;
+    private static final int RANK_3 = 3;
+
+    private final MonsterMasterDAO monsterMasterDAO =
+            new MonsterMasterDAO();
+
+    private final Random random =
+            new Random();
+
     public MonsterMaster executeGacha() {
 
-        MonsterMasterDAO monsterMasterDAO =
-                new MonsterMasterDAO();
-
-        Random rand =
-                new Random();
-
-        int rate =
-                rand.nextInt(100);
-
-        int rank;
-
-        if(rate < 70) {
-
-            rank = 1;
-
-        } else if(rate < 95) {
-
-            rank = 2;
-
-        } else {
-
-            rank = 3;
-        }
+        int rank =
+                determineRank();
 
         List<MonsterMaster> monsterList =
                 monsterMasterDAO.findByRank(
                         rank);
 
-        if(monsterList == null ||
-           monsterList.isEmpty()) {
+        return getRandomMonster(
+                monsterList);
+    }
+
+    public MonsterMaster executeGuaranteedGacha() {
+
+        List<MonsterMaster> targetList =
+                new ArrayList<>();
+
+        addMonstersByRank(
+                targetList,
+                RANK_2);
+
+        addMonstersByRank(
+                targetList,
+                RANK_3);
+
+        return getRandomMonster(
+                targetList);
+    }
+
+    public List<MonsterMaster> executeTenGacha() {
+
+        List<MonsterMaster> resultList =
+                new ArrayList<>();
+
+        for (int i = 0; i < 9; i++) {
+
+            MonsterMaster monster =
+                    executeGacha();
+
+            if (monster != null) {
+
+                resultList.add(
+                        monster);
+            }
+        }
+
+        MonsterMaster guaranteedMonster =
+                executeGuaranteedGacha();
+
+        if (guaranteedMonster != null) {
+
+            resultList.add(
+                    guaranteedMonster);
+        }
+
+        return resultList;
+    }
+
+    private int determineRank() {
+
+        int rate =
+                random.nextInt(100);
+
+        if (rate < 70) {
+            return RANK_1;
+        }
+
+        if (rate < 95) {
+            return RANK_2;
+        }
+
+        return RANK_3;
+    }
+
+    private void addMonstersByRank(
+            List<MonsterMaster> targetList,
+            int rank) {
+
+        List<MonsterMaster> monsters =
+                monsterMasterDAO.findByRank(
+                        rank);
+
+        if (monsters != null) {
+
+            targetList.addAll(
+                    monsters);
+        }
+    }
+
+    private MonsterMaster getRandomMonster(
+            List<MonsterMaster> monsterList) {
+
+        if (monsterList == null ||
+                monsterList.isEmpty()) {
 
             return null;
         }
 
         int index =
-                rand.nextInt(
+                random.nextInt(
                         monsterList.size());
 
         return monsterList.get(
                 index);
-    }
-
-    public MonsterMaster
-    executeGuaranteedGacha() {
-
-        MonsterMasterDAO monsterMasterDAO =
-                new MonsterMasterDAO();
-
-        List<MonsterMaster> targetList =
-                new ArrayList<>();
-
-        List<MonsterMaster> rank2List =
-                monsterMasterDAO.findByRank(
-                        2);
-
-        List<MonsterMaster> rank3List =
-                monsterMasterDAO.findByRank(
-                        3);
-
-        if(rank2List != null) {
-
-            targetList.addAll(
-                    rank2List);
-        }
-
-        if(rank3List != null) {
-
-            targetList.addAll(
-                    rank3List);
-        }
-
-        if(targetList.isEmpty()) {
-
-            return null;
-        }
-
-        Random rand =
-                new Random();
-
-        return targetList.get(
-                rand.nextInt(
-                        targetList.size()));
-    }
-
-    public List<MonsterMaster>
-    executeTenGacha() {
-
-        List<MonsterMaster> list =
-                new ArrayList<>();
-
-        for(int i = 0;
-            i < 9;
-            i++) {
-
-            MonsterMaster monster =
-                    executeGacha();
-
-            if(monster != null) {
-
-                list.add(
-                        monster);
-            }
-        }
-
-        MonsterMaster guaranteed =
-                executeGuaranteedGacha();
-
-        if(guaranteed != null) {
-
-            list.add(
-                    guaranteed);
-        }
-
-        return list;
     }
 }

@@ -17,6 +17,12 @@
 
 			<option value="">並び順</option>
 
+			<option value="newest" ${param.sort == 'newest' ? 'selected' : ''}>
+				入手が新しい順</option>
+
+			<option value="oldest" ${param.sort == 'oldest' ? 'selected' : ''}>
+				入手が古い順</option>
+
 			<option value="levelDesc"
 				${param.sort == 'levelDesc' ? 'selected' : ''}>レベル高い順</option>
 

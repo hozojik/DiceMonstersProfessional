@@ -17,9 +17,10 @@
 
 	<c:if test="${not empty errorMessage}">
 		<div class="error-box">
-			${errorMessage}
+			<c:out value="${errorMessage}" />
 
-			<form action="BattleTopServlet" method="get">
+			<form action="${pageContext.request.contextPath}/BattleTopServlet"
+				method="get">
 				<input type="submit" value="戻る">
 			</form>
 		</div>
@@ -41,28 +42,27 @@
 				src="${pageContext.request.contextPath}/images/monster/${battleSession.playerMonster.monster.monsterId}.png"
 				alt="player">
 
-			名前：${battleSession.playerMonster.monster.monsterName}<br>
-			レベル：${battleSession.playerMonster.monster.level}<br>
-			ランク：${battleSession.playerMonster.monster.rank}<br>
-			HP：${battleSession.playerMonster.maxHp}<br>
-			AT：${battleSession.playerMonster.attack}<br>
+			名前：<c:out value="${battleSession.playerMonster.monster.monsterName}" /><br>
+			レベル：<c:out value="${battleSession.playerMonster.monster.level}" /><br>
+			ランク：<c:out value="${battleSession.playerMonster.monster.rank}" /><br>
+			HP：<c:out value="${battleSession.playerMonster.maxHp}" /><br>
+			AT：<c:out value="${battleSession.playerMonster.attack}" /><br>
 
 			<c:choose>
-				<c:when
-					test="${empty battleSession.playerMonster.monster.equipment_name}">
-                装備：なし
-            </c:when>
+				<c:when test="${empty battleSession.playerMonster.monster.equipment_name}">
+					装備：なし
+				</c:when>
+
 				<c:otherwise>
-                装備：${battleSession.playerMonster.monster.equipment_name}<br>
-                効果：${battleSession.playerMonster.monster.equipment_effect}
-            </c:otherwise>
+					装備：<c:out value="${battleSession.playerMonster.monster.equipment_name}" /><br>
+					効果：<c:out value="${battleSession.playerMonster.monster.equipment_effect}" />
+				</c:otherwise>
 			</c:choose>
 
 			<hr>
 
-			プレイヤースキル：${battleSession.playerMonster.monster.skillName}<br>
-			効果：${battleSession.playerMonster.monster.skillEffect}<br>
-
+			プレイヤースキル：<c:out value="${battleSession.playerMonster.monster.skillName}" /><br>
+			効果：<c:out value="${battleSession.playerMonster.monster.skillEffect}" /><br>
 
 		</div>
 
@@ -77,21 +77,21 @@
 				src="${pageContext.request.contextPath}/images/monster/${battleSession.enemyMonster.monster.monsterId}.png"
 				alt="enemy">
 
-			名前：${battleSession.enemyMonster.monster.monsterName}<br>
-			レベル：${battleSession.enemyMonster.monster.level}<br>
-			ランク：${battleSession.enemyMonster.monster.rank}<br>
-			HP：${battleSession.enemyMonster.maxHp}<br>
-			AT：${battleSession.enemyMonster.attack}<br>
+			名前：<c:out value="${battleSession.enemyMonster.monster.monsterName}" /><br>
+			レベル：<c:out value="${battleSession.enemyMonster.monster.level}" /><br>
+			ランク：<c:out value="${battleSession.enemyMonster.monster.rank}" /><br>
+			HP：<c:out value="${battleSession.enemyMonster.maxHp}" /><br>
+			AT：<c:out value="${battleSession.enemyMonster.attack}" /><br>
 
 			<c:choose>
-				<c:when
-					test="${empty battleSession.enemyMonster.monster.equipment_name}">
-                装備：なし
-            </c:when>
+				<c:when test="${empty battleSession.enemyMonster.monster.equipment_name}">
+					装備：なし
+				</c:when>
+
 				<c:otherwise>
-                装備：${battleSession.enemyMonster.monster.equipment_name}<br>
-                効果：${battleSession.enemyMonster.monster.equipment_effect}
-            </c:otherwise>
+					装備：<c:out value="${battleSession.enemyMonster.monster.equipment_name}" /><br>
+					効果：<c:out value="${battleSession.enemyMonster.monster.equipment_effect}" />
+				</c:otherwise>
 			</c:choose>
 
 		</div>
@@ -100,12 +100,14 @@
 
 	<div class="button-area">
 
-		<form action="BattleServlet" method="post">
-			<input type="hidden" name="action" value="start"> <input
-				class="start-btn" type="submit" value="⚔ バトル開始">
+		<form action="${pageContext.request.contextPath}/BattleServlet"
+			method="post">
+			<input type="hidden" name="action" value="start">
+			<input class="start-btn" type="submit" value="⚔ バトル開始">
 		</form>
 
-		<form action="BattleTopServlet" method="get">
+		<form action="${pageContext.request.contextPath}/BattleTopServlet"
+			method="get">
 
 			<input class="back-btn" type="submit" value="戻る">
 

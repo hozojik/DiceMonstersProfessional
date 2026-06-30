@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+import model.Player;
 import model.battle.BattleService;
 import model.battle.BattleSession;
 
@@ -27,6 +28,17 @@ public class BattleConfirmServlet extends HttpServlet {
 		HttpSession session = request.getSession();
 
 		String monsterBoxIdStr = request.getParameter("monsterBoxId");
+		
+		
+		Player loginPlayer = 
+				(Player)session.getAttribute("loginPlayer");
+		if(loginPlayer == null) {
+			response.sendRedirect("login.jsp");
+			return;
+		}
+		
+		int playerId = loginPlayer.getPlayerId();
+		
 
 		if (monsterBoxIdStr == null || monsterBoxIdStr.isBlank()) {
 			session.setAttribute(
@@ -51,7 +63,7 @@ public class BattleConfirmServlet extends HttpServlet {
 		BattleService battleService = new BattleService();
 
 		BattleSession battleSession =
-				battleService.startBattle(monsterBoxId);
+				battleService.startBattle(monsterBoxId,playerId);
 
 		if (battleSession == null
 				|| battleSession.isFinished()
@@ -75,6 +87,8 @@ public class BattleConfirmServlet extends HttpServlet {
 		}
 
 		session.setAttribute("battleSession", battleSession);
+		
+		session.removeAttribute("battleResultProcessed");
 
 		response.sendRedirect("BattleConfirmServlet");
 	}

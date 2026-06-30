@@ -3,6 +3,7 @@ package dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,25 +77,7 @@ public class EquipmentBoxDAO {
 
             while(rs.next()) {
 
-                EquipmentMaster equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt")
-                        );
-
-                equipment.setEquipmentboxID(
-                        rs.getInt(
-                                "equipmentboxID"));
-
-                list.add(equipment);
+            	list.add(createEquipment(rs));
             }
 
         } catch(Exception e) {
@@ -104,66 +87,6 @@ public class EquipmentBoxDAO {
         return list;
     }
 
-   
-
-    public boolean sellEquipment(
-            int equipmentboxID) {
-
-        try(Connection conn =
-                DBManagerSSS.getConnection()) {
-
-            String sql =
-                    "DELETE FROM equipmentbox " +
-                    "WHERE equipmentboxID = ?";
-
-            PreparedStatement pStmt =
-                    conn.prepareStatement(sql);
-
-            pStmt.setInt(
-                    1,
-                    equipmentboxID);
-
-            return pStmt.executeUpdate() == 1;
-
-        } catch(Exception e) {
-            e.printStackTrace();
-        }
-
-        return false;
-    }
-
-    public boolean isEquipped(
-            int equipmentboxID) {
-
-        try(Connection conn =
-                DBManagerSSS.getConnection()) {
-
-            String sql =
-                    "SELECT COUNT(*) " +
-                    "FROM monsterbox " +
-                    "WHERE equipmentboxID = ?";
-
-            PreparedStatement pStmt =
-                    conn.prepareStatement(sql);
-
-            pStmt.setInt(
-                    1,
-                    equipmentboxID);
-
-            ResultSet rs =
-                    pStmt.executeQuery();
-
-            if(rs.next()) {
-
-                return rs.getInt(1) > 0;
-            }
-
-        } catch(Exception e) {
-            e.printStackTrace();
-        }
-
-        return false;
-    }
 
     public boolean isUsedEquipment(
             int equipmentboxID) {
@@ -231,23 +154,7 @@ public class EquipmentBoxDAO {
 
             while(rs.next()) {
 
-                EquipmentMaster equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt"));
-
-                equipment.setEquipmentboxID(
-                        rs.getInt("equipmentboxID"));
-
-                list.add(equipment);
+            	list.add(createEquipment(rs));
             }
 
         } catch(Exception e) {
@@ -290,23 +197,7 @@ public class EquipmentBoxDAO {
 
             while(rs.next()) {
 
-                EquipmentMaster equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt"));
-
-                equipment.setEquipmentboxID(
-                        rs.getInt("equipmentboxID"));
-
-                list.add(equipment);
+            	list.add(createEquipment(rs));
             }
 
         } catch(Exception e) {
@@ -352,23 +243,7 @@ public class EquipmentBoxDAO {
 
             while(rs.next()) {
 
-                EquipmentMaster equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt"));
-
-                equipment.setEquipmentboxID(
-                        rs.getInt("equipmentboxID"));
-
-                list.add(equipment);
+            	list.add(createEquipment(rs));
             }
 
         } catch(Exception e) {
@@ -490,6 +365,26 @@ public class EquipmentBoxDAO {
 
         return false;
     }
-    
+    private EquipmentMaster createEquipment(ResultSet rs)
+            throws SQLException {
+
+        EquipmentMaster equipment =
+                new EquipmentMaster(
+                        rs.getInt("equipmentID"),
+                        rs.getString("equipment_name"),
+                        rs.getString("equipment_effect"),
+                        rs.getInt("tagID"),
+                        rs.getInt("required_count"),
+                        rs.getFloat("effect_value"),
+                        rs.getInt("rarity"),
+                        rs.getInt("sell_price"),
+                        rs.getInt("addHp"),
+                        rs.getInt("addAt"));
+
+        equipment.setEquipmentboxID(
+                rs.getInt("equipmentboxID"));
+
+        return equipment;
+    }
     
 }

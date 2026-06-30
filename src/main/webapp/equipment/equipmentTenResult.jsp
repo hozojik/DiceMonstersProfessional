@@ -1,30 +1,13 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ page import="java.util.List"%>
-<%@ page import="model.EquipmentMaster"%>
-
-<%
-List<EquipmentMaster> list = (List<EquipmentMaster>) request.getAttribute("equipmentList");
-
-boolean hasUltraRare = false;
-
-if (list != null) {
-
-	for (EquipmentMaster equipment : list) {
-
-		if (equipment.getRarity() >= 5) {
-
-	hasUltraRare = true;
-	break;
-		}
-	}
-}
-%>
+<%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 <html>
+
 <head>
+
 <meta charset="UTF-8">
 
 <title>装備10連ガチャ結果</title>
@@ -38,112 +21,94 @@ if (list != null) {
 
 	<h1>装備10連ガチャ結果</h1>
 
-	<%
-	if (hasUltraRare) {
-	%>
+	<c:if test="${hasUltraRare}">
+		<div class="rare-message">★5装備獲得！</div>
+	</c:if>
 
-	<div class="rare-message">★5装備獲得！</div>
+	<c:choose>
 
-	<%
-	}
-	%>
+		<c:when test="${not empty equipmentList}">
 
-	<%
-	if (list != null && !list.isEmpty()) {
-	%>
+			<div class="result-grid">
 
-	<div class="result-grid">
+				<c:forEach var="equipment"
+					items="${equipmentList}"
+					varStatus="status">
 
-		<%
-		for (int i = 0; i < list.size(); i++) {
+					<div class="monster-card-result">
 
-			EquipmentMaster equipment = list.get(i);
-		%>
+						<div class="card-rank">
 
-		<div class="monster-card-result">
+							<c:choose>
 
-			<div class="card-rank">
+								<c:when test="${equipment.rarity == 5}">
+									<span class="card-rank-star3">★5</span>
+								</c:when>
 
-				<%
-				if (equipment.getRarity() == 5) {
-				%>
+								<c:otherwise>
+									★${equipment.rarity}
+								</c:otherwise>
 
-				<span class="card-rank-star3">★5</span>
+							</c:choose>
 
-				<%
-				} else {
-				%>
+						</div>
 
-				★<%=equipment.getRarity()%>
+						<div class="card-name">
+							${equipment.equipmentName}
+						</div>
 
-				<%
-				}
-				%>
+						<div class="equipment-card-image-box">
+
+							<img class="equipment-card-image"
+								src="${pageContext.request.contextPath}/images/equipment/0${equipment.equipmentID}.png"
+								alt="${equipment.equipmentName}"
+								onerror="this.src='${pageContext.request.contextPath}/images/equipment/noimage.png'">
+
+						</div>
+
+						<div>
+							HP +${equipment.addHp}
+						</div>
+
+						<div>
+							攻撃 +${equipment.addAt}
+						</div>
+
+						<div style="margin-top: 10px;">
+							${equipment.equipmentEffect}
+						</div>
+
+						<c:if test="${status.last}">
+							<div class="guarantee-slot">
+								★3以上確定枠
+							</div>
+						</c:if>
+
+					</div>
+
+				</c:forEach>
 
 			</div>
 
-			<div class="card-name">
-				<%=equipment.getEquipmentName()%>
+		</c:when>
+
+		<c:otherwise>
+
+			<div class="result-box">
+				<p>装備を取得できませんでした。</p>
 			</div>
 
-			<div class="equipment-card-image-box">
+		</c:otherwise>
 
-				<img class="equipment-card-image"
-					src="${pageContext.request.contextPath}/images/equipment/0<%=equipment.getEquipmentID()%>.png"
-					alt="<%=equipment.getEquipmentName()%>"
-					onerror="this.src='${pageContext.request.contextPath}/images/equipment/noimage.png'">
-
-			</div>
-
-			<div>
-				HP +<%=equipment.getAddHp()%>
-			</div>
-
-			<div>
-				攻撃 +<%=equipment.getAddAt()%>
-			</div>
-
-			<div style="margin-top: 10px;">
-				<%=equipment.getEquipmentEffect()%>
-			</div>
-
-			<%
-			if (i == 9) {
-			%>
-
-			<div class="guarantee-slot">★3以上確定枠</div>
-
-			<%
-			}
-			%>
-
-		</div>
-
-		<%
-		}
-		%>
-
-	</div>
-
-	<%
-	} else {
-	%>
-
-	<div class="result-box">
-
-		<p>装備を取得できませんでした。</p>
-
-	</div>
-
-	<%
-	}
-	%>
+	</c:choose>
 
 	<div class="gacha-links">
 
-		<a href="EquipmentGachaServlet">もう一度引く</a> <a href="TopServlet">TOPへ戻る</a>
+		<a href="EquipmentGachaServlet">もう一度引く</a>
+		<a href="TopServlet">TOPへ戻る</a>
 
 	</div>
 
 </body>
+
 </html>

@@ -196,9 +196,32 @@ public class BattleService {
 			List<String> logs) {
 
 		if (!isHit(act)) {
+
 			logs.add(attacker.getMonster().getMonsterName() + "の攻撃は外れた！");
+
 			attacker.addMissCount();
+
+			// 外れた時も攻撃側だけ動かしたい場合
+			if (attacker == battleSession.getPlayerMonster()) {
+
+				battleSession.setAttackAnimation("playerAttack");
+
+			} else {
+
+				battleSession.setAttackAnimation("enemyAttack");
+			}
+
 			return;
+		}
+
+		// 攻撃アニメーション設定
+		if (attacker == battleSession.getPlayerMonster()) {
+
+			battleSession.setAttackAnimation("playerAttack");
+
+		} else {
+
+			battleSession.setAttackAnimation("enemyAttack");
 		}
 
 		int damage = calcDamage(attacker, defender, act);
@@ -225,7 +248,7 @@ public class BattleService {
 						+ act.getActName()
 						+ "！");
 
-		damage = applyEquipmentEffect(attacker,defender, damage, logs);
+		damage = applyEquipmentEffect(attacker, defender, damage, logs);
 
 		if (elementRate > 1.0) {
 			logs.add("こうかはばつぐんだ！");
@@ -518,11 +541,11 @@ public class BattleService {
 		}
 	}
 
-	public BattleSession startBattle(int monsterBoxId) {
+	public BattleSession startBattle(int monsterBoxId,int playerId) {
 
 		MonsterboxDAO monBoxDao = new MonsterboxDAO();
 
-		KozinMonster playerMonster = monBoxDao.findBattleMonster(monsterBoxId);
+		KozinMonster playerMonster = monBoxDao.findBattleMonster(monsterBoxId,playerId);
 
 		if (playerMonster == null) {
 			BattleSession battleSession = new BattleSession();
@@ -798,66 +821,77 @@ public class BattleService {
 
 	//寳蔵寺追加PvP用メソッド
 	public BattleSession startBattlePvP(
-			int myMonsterBoxId,
-			int enemyMonsterBoxId) {
+	        int myMonsterBoxId,
+	        int enemyMonsterBoxId,
+	        int playerId,
+	        int enemyPlayerId) {
 
-		MonsterboxDAO monBoxDao = new MonsterboxDAO();
+	    MonsterboxDAO monBoxDao = new MonsterboxDAO();
 
-		KozinMonster playerMonster = monBoxDao.findBattleMonster(
-				myMonsterBoxId);
+	    KozinMonster playerMonster =
+	            monBoxDao.findBattleMonster(
+	                    myMonsterBoxId,
+	                    playerId);
 
-		if (playerMonster == null) {
+	    if (playerMonster == null) {
 
-			BattleSession battleSession = new BattleSession();
+	        BattleSession battleSession =
+	                new BattleSession();
 
-			battleSession.setFinished(true);
+	        battleSession.setFinished(true);
 
-			battleSession.addPendingLog(
-					"選択したモンスターが見つかりませんでした。");
+	        battleSession.addPendingLog(
+	                "選択したモンスターが見つかりませんでした。");
 
-			battleSession.showNextLog();
+	        battleSession.showNextLog();
 
-			return battleSession;
-		}
+	        return battleSession;
+	    }
 
-		KozinMonster enemyMonster = monBoxDao.findBattleMonster(
-				enemyMonsterBoxId);
+	    KozinMonster enemyMonster =
+	            monBoxDao.findBattleMonster(
+	                    enemyMonsterBoxId,
+	                    enemyPlayerId);
 
-		if (enemyMonster == null) {
+	    if (enemyMonster == null) {
 
-			BattleSession battleSession = new BattleSession();
+	        BattleSession battleSession =
+	                new BattleSession();
 
-			battleSession.setFinished(true);
+	        battleSession.setFinished(true);
 
-			battleSession.addPendingLog(
-					"対戦相手のモンスターが見つかりませんでした。");
+	        battleSession.addPendingLog(
+	                "対戦相手のモンスターが見つかりませんでした。");
 
-			battleSession.showNextLog();
+	        battleSession.showNextLog();
 
-			return battleSession;
-		}
+	        return battleSession;
+	    }
 
-		BattleMonster player = createBattleMonster(
-				playerMonster);
+	    BattleMonster player =
+	            createBattleMonster(playerMonster);
 
-		BattleMonster enemy = createBattleMonster(
-				enemyMonster);
+	    BattleMonster enemy =
+	            createBattleMonster(enemyMonster);
 
-		BattleSession battleSession = new BattleSession(
-				player,
-				enemy,
-				true);
+	    BattleSession battleSession =
+	            new BattleSession(
+	                    player,
+	                    enemy,
+	                    true);
 
-		battleSession.addPendingLogSet(
-				List.of(
-						"対人戦開始！",
-						playerMonster.getMonsterName()
-								+ " VS "
-								+ enemyMonster.getMonsterName()));
+	    battleSession.setBattlePhase("FIRST_DICE");
 
-		battleSession.showNextLog();
+	    battleSession.addPendingLogSet(
+	            List.of(
+	                    "対人戦開始！",
+	                    playerMonster.getMonsterName()
+	                            + " VS "
+	                            + enemyMonster.getMonsterName()));
 
-		return battleSession;
+	    battleSession.showNextLog();
+
+	    return battleSession;
 	}
 	
 	

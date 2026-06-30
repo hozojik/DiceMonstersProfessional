@@ -27,17 +27,17 @@
 
 				<p>
 					<span>スキル名</span>
-					${currentSkill.skillName}
+					<c:out value="${currentSkill.skillName}"/>
 				</p>
 
 				<p>
 					<span>効果</span>
-					${currentSkill.skillEffect}
+					<c:out value="${currentSkill.skillEffect}"/>
 				</p>
 			</div>
 
-			<c:if test="${not empty message}">
-				<p class="message">${message}</p>
+			<c:if test="${not empty message2}">
+				<p class="message"><c:out value="${message2}"/></p>
 			</c:if>
 
 			<form action="SkillChangeServlet" method="post" class="skill-form">
@@ -58,11 +58,11 @@
 
 							<div class="skill-card-body">
 								<div class="skill-name">
-									${skill.skillName}
+									<c:out value="${skill.skillName}"/>
 								</div>
 
 								<div class="skill-effect">
-									${skill.skillEffect}
+									<c:out value="${skill.skillEffect}"/>
 								</div>
 							</div>
 						</label>

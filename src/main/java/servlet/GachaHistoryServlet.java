@@ -17,7 +17,10 @@ import model.Player;
 
 @WebServlet("/GachaHistoryServlet")
 public class GachaHistoryServlet extends HttpServlet {
+
     private static final long serialVersionUID = 1L;
+
+    private static final int PAGE_SIZE = 20;
 
     @Override
     protected void doGet(
@@ -28,11 +31,11 @@ public class GachaHistoryServlet extends HttpServlet {
         HttpSession session =
                 request.getSession();
 
-        Player player =
+        Player loginPlayer =
                 (Player) session.getAttribute(
                         "loginPlayer");
 
-        if (player == null) {
+        if (loginPlayer == null) {
 
             response.sendRedirect(
                     "LoginServlet");
@@ -40,51 +43,74 @@ public class GachaHistoryServlet extends HttpServlet {
             return;
         }
 
-        int playerID =
-                player.getPlayerId();
+        int currentPage =
+                getCurrentPage(
+                        request);
 
-        GachaHistoryDAO historyDAO =
-                new GachaHistoryDAO();
+        loadHistoryData(
+                request,
+                loginPlayer.getPlayerId(),
+                currentPage);
 
-        int page = 1;
+        forward(
+                request,
+                response,
+                "/gacha/gachaHistory.jsp");
+    }
 
-        String pageStr =
+    private int getCurrentPage(
+            HttpServletRequest request) {
+
+        String pageParam =
                 request.getParameter(
                         "page");
 
         try {
 
-            if (pageStr != null) {
+            if (pageParam != null) {
 
-                page =
+                int page =
                         Integer.parseInt(
-                                pageStr);
+                                pageParam);
+
+                return Math.max(
+                        page,
+                        1);
             }
 
         } catch (NumberFormatException e) {
 
-            page = 1;
         }
 
-        int limit = 20;
+        return 1;
+    }
+
+    private void loadHistoryData(
+            HttpServletRequest request,
+            int playerId,
+            int currentPage) {
+
+        GachaHistoryDAO historyDAO =
+                new GachaHistoryDAO();
 
         int offset =
-                (page - 1) * limit;
+                (currentPage - 1)
+                * PAGE_SIZE;
 
         int totalCount =
                 historyDAO.getCount(
-                        playerID);
+                        playerId);
 
         int totalPage =
                 (int) Math.ceil(
                         (double) totalCount
-                        / limit);
+                        / PAGE_SIZE);
 
         List<GachaHistory> historyList =
                 historyDAO.findByPlayerId(
-                        playerID,
+                        playerId,
                         offset,
-                        limit);
+                        PAGE_SIZE);
 
         request.setAttribute(
                 "historyList",
@@ -92,15 +118,22 @@ public class GachaHistoryServlet extends HttpServlet {
 
         request.setAttribute(
                 "currentPage",
-                page);
+                currentPage);
 
         request.setAttribute(
                 "totalPage",
                 totalPage);
+    }
+
+    private void forward(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String jspPath)
+            throws ServletException, IOException {
 
         RequestDispatcher dispatcher =
                 request.getRequestDispatcher(
-                        "/gacha/gachaHistory.jsp");
+                        jspPath);
 
         dispatcher.forward(
                 request,

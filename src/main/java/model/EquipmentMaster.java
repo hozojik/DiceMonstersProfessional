@@ -17,6 +17,8 @@ implements Serializable {
     private int sellPrice;
     private int addHp;
     private int addAt;
+    
+    private KozinMonster equippedMonster;
 
     public EquipmentMaster() {
     }
@@ -161,5 +163,16 @@ implements Serializable {
             int addAt) {
 
         this.addAt = addAt;
+    }
+    
+    public KozinMonster getEquippedMonster() {
+        return equippedMonster;
+    }
+
+    public void setEquippedMonster(
+            KozinMonster equippedMonster) {
+
+        this.equippedMonster =
+                equippedMonster;
     }
 }

@@ -39,9 +39,10 @@
 					action="${pageContext.request.contextPath}/MonsterDiceEditServlet"
 					method="post">
 
-					<input type="hidden" name="monsterBoxId"
-						value="${monster.monsterBoxId}"> <input type="hidden"
-						name="dicePosition" value="${dicePosition}">
+					<input type="hidden" name="csrfToken"
+						value="<c:out value='${csrfToken}' />"> <input
+						type="hidden" name="monsterBoxId" value="${monster.monsterBoxId}">
+					<input type="hidden" name="dicePosition" value="${dicePosition}">
 
 					<table class="act-table">
 

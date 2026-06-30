@@ -22,6 +22,8 @@ public class BattleSession implements Serializable{
 	private double playerSkillAttackRate = 1.0;
 	private boolean doubleActionSkill;
 	
+	private String attackAnimation;
+	
 	private BattleResult battleResult;
 	
 	private List<String> battleLog = new ArrayList<String>();
@@ -206,6 +208,14 @@ public class BattleSession implements Serializable{
 
 	public void setPlayerWin(boolean playerWin) {
 		this.playerWin = playerWin;
+	}
+
+	public String getAttackAnimation() {
+		return attackAnimation;
+	}
+
+	public void setAttackAnimation(String attackAnimation) {
+		this.attackAnimation = attackAnimation;
 	}
 	
 	

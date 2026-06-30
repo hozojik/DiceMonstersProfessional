@@ -33,6 +33,12 @@ public class BattleServlet extends HttpServlet {
 		        return;
 		    }
 		    
+		    if (battleSession.isFinished()) {
+		        response.sendRedirect("BattleResultServlet");
+		        return;
+		    }
+		    
+		    
 		    if (battleSession.getPlayerMonster() == null
 		            || battleSession.getEnemyMonster() == null) {
 
@@ -61,9 +67,20 @@ public class BattleServlet extends HttpServlet {
 
 		    request.setAttribute("playerActs", playerActs);
 		    request.setAttribute("enemyActs", enemyActs);
+		    
+		   
 
 		    RequestDispatcher dispatcher =
 		            request.getRequestDispatcher("/WEB-INF/battle.jsp");
+
+		    String attackAnimation =
+		    		(String) session.getAttribute("attackAnimation");
+
+		    request.setAttribute(
+		    		"attackAnimation",
+		    		attackAnimation);
+
+		    session.removeAttribute("attackAnimation");
 
 		    dispatcher.forward(request, response);
 		
@@ -86,6 +103,12 @@ public class BattleServlet extends HttpServlet {
 			response.sendRedirect("BattleTopServlet");
 			return;
 		}
+		
+		if (battleSession.isFinished()) {
+		    response.sendRedirect("BattleResultServlet");
+		    return;
+		}
+		
 
 		String action = request.getParameter("action");
 
@@ -125,6 +148,12 @@ public class BattleServlet extends HttpServlet {
 		}
 
 		session.setAttribute("battleSession", battleSession);
+
+		session.setAttribute(
+				"attackAnimation",
+				battleSession.getAttackAnimation());
+
+		battleSession.setAttackAnimation(null);
 
 		response.sendRedirect("BattleServlet");
 	}

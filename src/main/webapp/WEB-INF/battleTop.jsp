@@ -13,7 +13,7 @@
 <body>
 
 	<c:if test="${not empty errorMessage}">
-		<div class="error-message">${errorMessage}</div>
+		<div class="error-message"><c:out value="${errorMessage}"/></div>
 	</c:if>
 
 	<h1>バトルモンスター選択</h1>
@@ -72,20 +72,20 @@
 							src="${pageContext.request.contextPath}/images/monster/${monster.monsterId}.png"
 							alt="${monster.monsterName}">
 
-						<div class="monster-name">${monster.monsterName}</div>
-						<div class="monster-rank">★${monster.rank}</div>
+						<div class="monster-name"><c:out value="${monster.monsterName}"/></div>
+						<div class="monster-rank">★<c:out value="${monster.rank}"/></div>
 
 						<div class="status">
-							<p>属性：${monster.element}</p>
-							<p>レベル：${monster.level}</p>
-							<p>HP：${monster.displayHp}</p>
-							<p>AT：${monster.displayAt}</p>
+							<p>属性：<c:out value="${monster.element}"/></p>
+							<p>レベル：<c:out value="${monster.level}"/></p>
+							<p>HP：<c:out value="${monster.displayHp}"/></p>
+							<p>AT：<c:out value="${monster.displayAt}"/></p>
 
 							<c:if test="${not empty monster.equipment_name}">
-								<p>装備：${monster.equipment_name}</p>
-								<p>効果：${monster.equipment_effect}</p>
-								<p>HP補正：+${monster.addHp}</p>
-								<p>AT補正：+${monster.addAt}</p>
+								<p>装備：<c:out value="${monster.equipment_name}"/></p>
+								<p>効果：<c:out value="${monster.equipment_effect}"/></p>
+								<p>HP補正：+<c:out value="${monster.addHp}"/></p>
+								<p>AT補正：+<c:out value="${monster.addAt}"/></p>
 							</c:if>
 						</div>
 
@@ -114,7 +114,7 @@
 			<c:forEach var="i" begin="1" end="${totalPage}">
 				<c:choose>
 					<c:when test="${i == currentPage}">
-						<span>${i}</span>
+						<span><c:out value="${i}"/></span>
 					</c:when>
 
 					<c:otherwise>

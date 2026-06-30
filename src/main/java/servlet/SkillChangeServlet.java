@@ -23,12 +23,22 @@ public class SkillChangeServlet extends HttpServlet {
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		HttpSession session = request.getSession();
+		HttpSession session = request.getSession(false);
 
+		if (session == null) {
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/LoginServlet");
+			return;
+		}
+		
+		
 		Player player = (Player) session.getAttribute("loginPlayer");
 
 		if (player == null) {
-			response.sendRedirect("LoginServlet");
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/LoginServlet");
 			return;
 		}
 
@@ -44,14 +54,14 @@ public class SkillChangeServlet extends HttpServlet {
 						player.getSkillId()));
 
 		String message = (String) session.getAttribute(
-				"message");
+				"message2");
 
 		request.setAttribute(
-				"message",
+				"message2",
 				message);
 
 		session.removeAttribute(
-				"message");
+				"message2");
 
 		request.getRequestDispatcher(
 				"/WEB-INF/skillChange.jsp")
@@ -69,22 +79,77 @@ public class SkillChangeServlet extends HttpServlet {
 		request.setCharacterEncoding("UTF-8");
 
 		HttpSession session =
-				request.getSession();
+				request.getSession(false);
+
+		if (session == null) {
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/LoginServlet");
+			return;
+		}
 
 		Player player =
 				(Player) session.getAttribute("loginPlayer");
 
 		if (player == null) {
-			response.sendRedirect("LoginServlet");
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/LoginServlet");
 			return;
 		}
 
-		int skillId =
-				Integer.parseInt(
-						request.getParameter("skillId"));
+		String skillIdStr =
+				request.getParameter("skillId");
+
+		if (skillIdStr == null || skillIdStr.isBlank()) {
+
+			session.setAttribute(
+					"message2",
+					"スキルが選択されていません。");
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/SkillChangeServlet");
+			return;
+		}
+
+		int skillId;
+
+		try {
+
+			skillId =
+					Integer.parseInt(skillIdStr);
+
+		} catch (NumberFormatException e) {
+
+			session.setAttribute(
+					"message2",
+					"スキル情報が不正です。");
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/SkillChangeServlet");
+			return;
+		}
 
 		PlayerDAO playerDAO =
 				new PlayerDAO();
+
+		SkillDAO skillDAO =
+				new SkillDAO();
+
+		if (skillDAO.findById(skillId) == null) {
+
+			session.setAttribute(
+					"message2",
+					"存在しないスキルです。");
+
+			response.sendRedirect(
+					request.getContextPath()
+							+ "/SkillChangeServlet");
+
+			return;
+		}
 
 		playerDAO.updateSkill(
 				player.getPlayerId(),
@@ -97,9 +162,11 @@ public class SkillChangeServlet extends HttpServlet {
 				player);
 
 		session.setAttribute(
-				"message",
+				"message2",
 				"プレイヤースキルを変更しました。");
 
-		response.sendRedirect("SkillChangeServlet");
+		response.sendRedirect(
+				request.getContextPath()
+						+ "/SkillChangeServlet");
 	}
 }

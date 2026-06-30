@@ -11,200 +11,212 @@ import util.DBManagerSSS;
 
 public class GachaHistoryDAO {
 
-	// 履歴取得
-	public List<GachaHistory> findByPlayerId(int playerID) {
+    private static final String BASE_SELECT_SQL = """
+            SELECT
+                gh.historyID,
+                gh.playerID,
+                gh.gachaID,
+                gh.monsterID,
+                gh.draw_date,
+                gm.gacha_name,
+                mm.monster_name,
+                mm.rank
+            FROM gacha_history gh
+            INNER JOIN monster_master mm
+                ON gh.monsterID = mm.monsterID
+            INNER JOIN gacha_master gm
+                ON gh.gachaID = gm.gachaID
+            WHERE gh.playerID = ?
+            """;
 
-		List<GachaHistory> list = new ArrayList<>();
+    public List<GachaHistory> findByPlayerId(
+            int playerID) {
 
-		String sql = "SELECT " +
-				"gh.historyID, " +
-				"gh.playerID, " +
-				"gh.gachaID, " +
-				"gh.monsterID, " +
-				"gh.draw_date, " +
-				"gm.gacha_name, " +
-				"mm.monster_name, " +
-				"mm.rank " +
-				"FROM gacha_history gh " +
-				"INNER JOIN monster_master mm " +
-				"ON gh.monsterID = mm.monsterID " +
-				"INNER JOIN gacha_master gm " +
-				"ON gh.gachaID = gm.gachaID " +
-				"WHERE gh.playerID = ? " +
-				"ORDER BY gh.draw_date DESC";
+        String sql =
+                BASE_SELECT_SQL +
+                " ORDER BY gh.draw_date DESC";
 
-		try (
-				Connection conn = DBManagerSSS.getConnection();
+        List<GachaHistory> historyList =
+                new ArrayList<>();
 
-				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+        try (
+                Connection conn =
+                        DBManagerSSS.getConnection();
 
-			pStmt.setInt(1, playerID);
+                PreparedStatement pStmt =
+                        conn.prepareStatement(sql)) {
 
-			ResultSet rs = pStmt.executeQuery();
+            pStmt.setInt(
+                    1,
+                    playerID);
 
-			while (rs.next()) {
+            ResultSet rs =
+                    pStmt.executeQuery();
 
-				GachaHistory history = new GachaHistory();
+            while (rs.next()) {
 
-				history.setHistoryId(
-						rs.getInt("historyID"));
+                historyList.add(
+                        createHistory(rs));
+            }
 
-				history.setPlayerId(
-						rs.getInt("playerID"));
+        } catch (Exception e) {
 
-				history.setMonsterMasterId(
-						rs.getInt("monsterID"));
+            e.printStackTrace();
+        }
 
-				history.setMonsterName(
-						rs.getString("monster_name"));
+        return historyList;
+    }
 
-				history.setRank(
-						rs.getInt("rank"));
+    public List<GachaHistory> findByPlayerId(
+            int playerID,
+            int offset,
+            int limit) {
 
-				history.setGachaName(
-						rs.getString("gacha_name"));
+        String sql =
+                BASE_SELECT_SQL +
+                """
+                 ORDER BY gh.draw_date DESC
+                 OFFSET ? ROWS
+                 FETCH NEXT ? ROWS ONLY
+                """;
 
-				history.setGachaDate(
-						rs.getTimestamp("draw_date"));
+        List<GachaHistory> historyList =
+                new ArrayList<>();
 
-				list.add(history);
-			}
+        try (
+                Connection conn =
+                        DBManagerSSS.getConnection();
 
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+                PreparedStatement pStmt =
+                        conn.prepareStatement(sql)) {
 
-		return list;
-	}
+            pStmt.setInt(1, playerID);
+            pStmt.setInt(2, offset);
+            pStmt.setInt(3, limit);
 
-	// 履歴登録
-	public boolean insert(
-			int playerID,
-			int gachaID,
-			int monsterID) {
+            ResultSet rs =
+                    pStmt.executeQuery();
 
-		String sql = "INSERT INTO gacha_history " +
-				"(playerID, gachaID, monsterID, draw_date) " +
-				"VALUES (?, ?, ?, GETDATE())";
+            while (rs.next()) {
 
-		try (
-				Connection conn = DBManagerSSS.getConnection();
+                historyList.add(
+                        createHistory(rs));
+            }
 
-				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+        } catch (Exception e) {
 
-			pStmt.setInt(1, playerID);
-			pStmt.setInt(2, gachaID);
-			pStmt.setInt(3, monsterID);
+            e.printStackTrace();
+        }
 
-			return pStmt.executeUpdate() > 0;
+        return historyList;
+    }
 
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+    public boolean insert(
+            int playerID,
+            int gachaID,
+            int monsterID) {
 
-		return false;
-	}
+        String sql =
+                """
+                INSERT INTO gacha_history
+                (
+                    playerID,
+                    gachaID,
+                    monsterID,
+                    draw_date
+                )
+                VALUES
+                (
+                    ?, ?, ?, GETDATE()
+                )
+                """;
 
-	public List<GachaHistory> findByPlayerId(
-			int playerID,
-			int offset,
-			int limit) {
+        try (
+                Connection conn =
+                        DBManagerSSS.getConnection();
 
-		List<GachaHistory> list = new ArrayList<>();
+                PreparedStatement pStmt =
+                        conn.prepareStatement(sql)) {
 
-		String sql = "SELECT " +
-				"gh.historyID, " +
-				"gh.playerID, " +
-				"gh.gachaID, " +
-				"gh.monsterID, " +
-				"gh.draw_date, " +
-				"gm.gacha_name, " +
-				"mm.monster_name, " +
-				"mm.rank " +
-				"FROM gacha_history gh " +
-				"INNER JOIN monster_master mm " +
-				"ON gh.monsterID = mm.monsterID " +
-				"INNER JOIN gacha_master gm " +
-				"ON gh.gachaID = gm.gachaID " +
-				"WHERE gh.playerID = ? " +
-				"ORDER BY gh.draw_date DESC " +
-				"OFFSET ? ROWS " +
-				"FETCH NEXT ? ROWS ONLY";
+            pStmt.setInt(1, playerID);
+            pStmt.setInt(2, gachaID);
+            pStmt.setInt(3, monsterID);
 
-		try (
-				Connection conn = DBManagerSSS.getConnection();
+            return pStmt.executeUpdate() > 0;
 
-				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+        } catch (Exception e) {
 
-			pStmt.setInt(1, playerID);
-			pStmt.setInt(2, offset);
-			pStmt.setInt(3, limit);
+            e.printStackTrace();
+        }
 
-			ResultSet rs = pStmt.executeQuery();
+        return false;
+    }
 
-			while (rs.next()) {
+    public int getCount(
+            int playerID) {
 
-				GachaHistory history = new GachaHistory();
+        String sql =
+                """
+                SELECT COUNT(*)
+                FROM gacha_history
+                WHERE playerID = ?
+                """;
 
-				history.setHistoryId(
-						rs.getInt("historyID"));
+        try (
+                Connection conn =
+                        DBManagerSSS.getConnection();
 
-				history.setPlayerId(
-						rs.getInt("playerID"));
+                PreparedStatement pStmt =
+                        conn.prepareStatement(sql)) {
 
-				history.setMonsterMasterId(
-						rs.getInt("monsterID"));
+            pStmt.setInt(
+                    1,
+                    playerID);
 
-				history.setMonsterName(
-						rs.getString("monster_name"));
+            ResultSet rs =
+                    pStmt.executeQuery();
 
-				history.setRank(
-						rs.getInt("rank"));
+            if (rs.next()) {
 
-				history.setGachaName(
-						rs.getString("gacha_name"));
+                return rs.getInt(1);
+            }
 
-				history.setGachaDate(
-						rs.getTimestamp("draw_date"));
+        } catch (Exception e) {
 
-				list.add(history);
-			}
+            e.printStackTrace();
+        }
 
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+        return 0;
+    }
 
-		return list;
-	}
+    private GachaHistory createHistory(
+            ResultSet rs)
+            throws Exception {
 
-	public int getCount(
-			int playerID) {
+        GachaHistory history =
+                new GachaHistory();
 
-		int count = 0;
+        history.setHistoryId(
+                rs.getInt("historyID"));
 
-		String sql = "SELECT COUNT(*) " +
-				"FROM gacha_history " +
-				"WHERE playerID = ?";
+        history.setPlayerId(
+                rs.getInt("playerID"));
 
-		try (
-				Connection conn = DBManagerSSS.getConnection();
+        history.setMonsterMasterId(
+                rs.getInt("monsterID"));
 
-				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+        history.setMonsterName(
+                rs.getString("monster_name"));
 
-			pStmt.setInt(1, playerID);
+        history.setRank(
+                rs.getInt("rank"));
 
-			ResultSet rs = pStmt.executeQuery();
+        history.setGachaName(
+                rs.getString("gacha_name"));
 
-			if (rs.next()) {
+        history.setGachaDate(
+                rs.getTimestamp("draw_date"));
 
-				count = rs.getInt(1);
-			}
-
-		} catch (Exception e) {
-
-			e.printStackTrace();
-		}
-
-		return count;
-	}
+        return history;
+    }
 }

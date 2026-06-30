@@ -11,48 +11,41 @@ import util.DBManagerSSS;
 
 public class EquipmentDAO {
 
+    private static final String SQL_FIND_ALL =
+            "SELECT * FROM equipment_master";
+
+    private static final String SQL_FIND_BY_ID =
+            "SELECT * " +
+            "FROM equipment_master " +
+            "WHERE equipmentID = ?";
+
     // 全装備取得
     public List<EquipmentMaster> findAll() {
 
-        List<EquipmentMaster> list =
+        List<EquipmentMaster> equipmentList =
                 new ArrayList<>();
 
-        try(Connection conn =
-                DBManagerSSS.getConnection()) {
+        try (Connection conn =
+                DBManagerSSS.getConnection();
 
-            String sql =
-                    "SELECT * FROM equipment_master";
+             PreparedStatement pStmt =
+                     conn.prepareStatement(
+                             SQL_FIND_ALL);
 
-            PreparedStatement pStmt =
-                    conn.prepareStatement(sql);
+             ResultSet rs =
+                     pStmt.executeQuery()) {
 
-            ResultSet rs =
-                    pStmt.executeQuery();
+            while (rs.next()) {
 
-            while(rs.next()) {
-
-                EquipmentMaster equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt")
-                        );
-
-                list.add(equipment);
+                equipmentList.add(
+                        createEquipment(rs));
             }
 
-        } catch(Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
-        return list;
+        return equipmentList;
     }
 
     // ID検索
@@ -62,45 +55,72 @@ public class EquipmentDAO {
         EquipmentMaster equipment =
                 null;
 
-        try(Connection conn =
-                DBManagerSSS.getConnection()) {
+        try (Connection conn =
+                DBManagerSSS.getConnection();
 
-            String sql =
-                    "SELECT * " +
-                    "FROM equipment_master " +
-                    "WHERE equipmentID = ?";
-
-            PreparedStatement pStmt =
-                    conn.prepareStatement(sql);
+             PreparedStatement pStmt =
+                     conn.prepareStatement(
+                             SQL_FIND_BY_ID)) {
 
             pStmt.setInt(
                     1,
                     equipmentID);
 
-            ResultSet rs =
-                    pStmt.executeQuery();
+            try (ResultSet rs =
+                    pStmt.executeQuery()) {
 
-            if(rs.next()) {
+                if (rs.next()) {
 
-                equipment =
-                        new EquipmentMaster(
-                                rs.getInt("equipmentID"),
-                                rs.getString("equipment_name"),
-                                rs.getString("equipment_effect"),
-                                rs.getInt("tagID"),
-                                rs.getInt("required_count"),
-                                rs.getFloat("effect_value"),
-                                rs.getInt("rarity"),
-                                rs.getInt("sell_price"),
-                                rs.getInt("addHp"),
-                                rs.getInt("addAt")
-                        );
+                    equipment =
+                            createEquipment(
+                                    rs);
+                }
             }
 
-        } catch(Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
 
         return equipment;
+    }
+
+    /**
+     * ResultSetからEquipmentMasterを生成する
+     */
+    private EquipmentMaster createEquipment(
+            ResultSet rs)
+            throws Exception {
+
+        return new EquipmentMaster(
+
+                rs.getInt(
+                        "equipmentID"),
+
+                rs.getString(
+                        "equipment_name"),
+
+                rs.getString(
+                        "equipment_effect"),
+
+                rs.getInt(
+                        "tagID"),
+
+                rs.getInt(
+                        "required_count"),
+
+                rs.getFloat(
+                        "effect_value"),
+
+                rs.getInt(
+                        "rarity"),
+
+                rs.getInt(
+                        "sell_price"),
+
+                rs.getInt(
+                        "addHp"),
+
+                rs.getInt(
+                        "addAt"));
     }
 }

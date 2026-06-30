@@ -13,8 +13,9 @@ import jakarta.servlet.http.HttpSession;
 import model.MonsterMaster;
 
 @WebServlet("/GachaResultServlet")
-public class GachaResultServlet
-        extends HttpServlet {
+public class GachaResultServlet extends HttpServlet {
+
+    private static final String TEN_GACHA_MODE = "ten";
 
     @Override
     protected void doGet(
@@ -29,44 +30,53 @@ public class GachaResultServlet
                 (String) session.getAttribute(
                         "gachaMode");
 
-        // =========================
-        // 10連ガチャ
-        // =========================
-        if ("ten".equals(gachaMode)) {
+        if (TEN_GACHA_MODE.equals(gachaMode)) {
 
-            request.setAttribute(
-                    "monsterList",
-                    session.getAttribute(
-                            "monsterList"));
-
-            request.setAttribute(
-                    "genderList",
-                    session.getAttribute(
-                            "genderList"));
-
-            session.removeAttribute(
-                    "monsterList");
-
-            session.removeAttribute(
-                    "genderList");
-
-            session.removeAttribute(
-                    "gachaMode");
-
-            RequestDispatcher dispatcher =
-                    request.getRequestDispatcher(
-                            "/gacha/gachaTenResult.jsp");
-
-            dispatcher.forward(
+            showTenGachaResult(
                     request,
-                    response);
+                    response,
+                    session);
 
             return;
         }
 
-        // =========================
-        // 単発ガチャ
-        // =========================
+        showSingleGachaResult(
+                request,
+                response,
+                session);
+    }
+
+    private void showTenGachaResult(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpSession session)
+            throws ServletException, IOException {
+
+        moveSessionToRequest(
+                session,
+                request,
+                "monsterList");
+
+        moveSessionToRequest(
+                session,
+                request,
+                "genderList");
+
+        session.removeAttribute(
+                "gachaMode");
+
+        forward(
+                request,
+                response,
+                "/gacha/gachaTenResult.jsp");
+    }
+
+    private void showSingleGachaResult(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpSession session)
+            throws ServletException, IOException {
+
         MonsterMaster monster =
                 (MonsterMaster)
                 session.getAttribute(
@@ -83,7 +93,9 @@ public class GachaResultServlet
 
         request.setAttribute(
                 "gender",
-                gender);
+                gender == null
+                        ? ""
+                        : String.valueOf(gender));
 
         session.removeAttribute(
                 "monster");
@@ -94,9 +106,35 @@ public class GachaResultServlet
         session.removeAttribute(
                 "gachaMode");
 
+        forward(
+                request,
+                response,
+                "/gacha/gachaResult.jsp");
+    }
+
+    private void moveSessionToRequest(
+            HttpSession session,
+            HttpServletRequest request,
+            String attributeName) {
+
+        request.setAttribute(
+                attributeName,
+                session.getAttribute(
+                        attributeName));
+
+        session.removeAttribute(
+                attributeName);
+    }
+
+    private void forward(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String jspPath)
+            throws ServletException, IOException {
+
         RequestDispatcher dispatcher =
                 request.getRequestDispatcher(
-                        "/gacha/gachaResult.jsp");
+                        jspPath);
 
         dispatcher.forward(
                 request,

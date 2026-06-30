@@ -9,74 +9,137 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import dao.Monster_actDAO;
 import dao.MonsterboxDAO;
 import model.Act;
 import model.KozinMonster;
+import model.Player;
 
 @WebServlet("/MonsterDiceServlet")
 public class MonsterDiceServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
+	private static final String SESSION_LOGIN_PLAYER = "loginPlayer";
+
+	private static final String PARAMETER_MONSTER_BOX_ID = "monsterBoxId";
+
+	private static final String ATTRIBUTE_MONSTER = "monster";
+	private static final String ATTRIBUTE_ACT_LIST = "actList";
+
+	private static final String LOGIN_SERVLET_PATH = "/LoginServlet";
+	private static final String MONSTER_LIST_SERVLET_PATH = "/MonsterListServlet";
+	private static final String MONSTER_DICE_PAGE_PATH = "/WEB-INF/monsterDice.jsp";
+
 	@Override
-	protected void doGet(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
-		
-		
 
-		String monsterBoxIdStr = request.getParameter(
-				"monsterBoxId");
+		Player loginPlayer = getLoginPlayer(request);
 
-		if (monsterBoxIdStr == null
-				|| monsterBoxIdStr.isEmpty()) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/MonsterListServlet");
-
+		if (loginPlayer == null) {
+			redirectTo(request, response, LOGIN_SERVLET_PATH);
 			return;
 		}
 
-		int monsterBoxId = Integer.parseInt(
-				monsterBoxIdStr);
+		String monsterBoxIdParameter = request.getParameter(
+				PARAMETER_MONSTER_BOX_ID);
 
-		MonsterboxDAO monsterDao = new MonsterboxDAO();
+		if (isMonsterBoxIdMissing(monsterBoxIdParameter)) {
+			redirectTo(request, response, MONSTER_LIST_SERVLET_PATH);
+			return;
+		}
 
-		KozinMonster monster = monsterDao.findBattleMonster(
-				monsterBoxId);
+		int monsterBoxId = Integer.parseInt(monsterBoxIdParameter);
+
+		KozinMonster monster = findOwnedBattleMonster(
+				monsterBoxId,
+				loginPlayer.getPlayerId());
 
 		if (monster == null) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/MonsterListServlet");
-
+			redirectTo(request, response, MONSTER_LIST_SERVLET_PATH);
 			return;
 		}
 
-		Monster_actDAO actDao = new Monster_actDAO();
+		List<Act> actList = findDiceActList(monsterBoxId);
 
-		List<Act> actList = actDao.findActsForDiceView(
+		setMonsterDiceAttributes(
+				request,
+				monster,
+				actList);
+
+		forwardToMonsterDicePage(request, response);
+	}
+
+	private Player getLoginPlayer(HttpServletRequest request) {
+
+		HttpSession session = request.getSession();
+
+		return (Player) session.getAttribute(
+				SESSION_LOGIN_PLAYER);
+	}
+
+	private boolean isMonsterBoxIdMissing(
+			String monsterBoxIdParameter) {
+
+		return monsterBoxIdParameter == null
+				|| monsterBoxIdParameter.isEmpty();
+	}
+
+	private KozinMonster findOwnedBattleMonster(
+			int monsterBoxId,
+			int playerId) {
+
+		MonsterboxDAO monsterBoxDAO = new MonsterboxDAO();
+
+		return monsterBoxDAO.findBattleMonster(
+				monsterBoxId,
+				playerId);
+	}
+
+	private List<Act> findDiceActList(int monsterBoxId) {
+
+		Monster_actDAO monsterActDAO = new Monster_actDAO();
+
+		return monsterActDAO.findActsForDiceView(
 				monsterBoxId);
+	}
+
+	private void setMonsterDiceAttributes(
+			HttpServletRequest request,
+			KozinMonster monster,
+			List<Act> actList) {
 
 		request.setAttribute(
-				"monster",
+				ATTRIBUTE_MONSTER,
 				monster);
 
 		request.setAttribute(
-				"actList",
+				ATTRIBUTE_ACT_LIST,
 				actList);
+	}
+
+	private void redirectTo(
+			HttpServletRequest request,
+			HttpServletResponse response,
+			String destinationPath)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ destinationPath);
+	}
+
+	private void forwardToMonsterDicePage(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
 
 		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/WEB-INF/monsterDice.jsp");
+				MONSTER_DICE_PAGE_PATH);
 
-		dispatcher.forward(
-				request,
-				response);
+		dispatcher.forward(request, response);
 	}
-	
 }

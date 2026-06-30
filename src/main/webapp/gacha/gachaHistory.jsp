@@ -1,15 +1,12 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
+<%@ page language="java"
+	contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ page import="java.util.List"%>
-<%@ page import="java.text.SimpleDateFormat"%>
-<%@ page import="model.GachaHistory"%>
+<%@ taglib prefix="c"
+	uri="jakarta.tags.core"%>
 
-<%
-List<GachaHistory> historyList = (List<GachaHistory>) request.getAttribute("historyList");
-
-SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-%>
+<%@ taglib prefix="fmt"
+	uri="jakarta.tags.fmt"%>
 
 <!DOCTYPE html>
 
@@ -32,114 +29,151 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 
 	<div class="history-container">
 
-		<%
-		if (historyList != null && !historyList.isEmpty()) {
-		%>
+		<c:choose>
 
-		<table class="history-table">
+			<c:when test="${not empty historyList}">
 
-			<tr>
+				<table class="history-table">
 
-				<th>ガチャ種別</th>
+					<tr>
 
-				<th>モンスター名</th>
+						<th>ガチャ種別</th>
 
-				<th>レア度</th>
+						<th>モンスター名</th>
 
-				<th>日時</th>
+						<th>レア度</th>
 
-			</tr>
+						<th>日時</th>
 
-			<%
-			for (GachaHistory history : historyList) {
-			%>
+					</tr>
 
-			<tr>
+					<c:forEach var="history"
+						items="${historyList}">
 
-				<td><%=history.getGachaName()%></td>
+						<tr>
 
-				<td><%=history.getMonsterName()%></td>
+							<td>
+								<c:out value="${history.gachaName}" />
+							</td>
 
-				<td>
-					<%
-					if (history.getRank() == 3) {
-					%> <span class="rank3"> ★3 </span> <%
- } else if (history.getRank() == 2) {
- %> <span class="rank2"> ★2 </span> <%
- } else {
- %> <span class="rank1"> ★1 </span> <%
- }
- %>
+							<td>
+								<c:out value="${history.monsterName}" />
+							</td>
 
-				</td>
+							<td>
 
-				<td><%=sdf.format(history.getGachaDate())%></td>
+								<c:choose>
 
-			</tr>
+									<c:when test="${history.rank == 3}">
 
-			<%
-			}
-			%>
+										<span class="rank3">
+											★3
+										</span>
 
-		</table>
+									</c:when>
 
-		<%
-		} else {
-		%>
+									<c:when test="${history.rank == 2}">
 
-		<div class="empty-message">ガチャ履歴はありません</div>
+										<span class="rank2">
+											★2
+										</span>
 
-		<%
-		}
-		%>
+									</c:when>
 
-		<%
-		Integer currentPage = (Integer) request.getAttribute("currentPage");
+									<c:otherwise>
 
-		Integer totalPage = (Integer) request.getAttribute("totalPage");
+										<span class="rank1">
+											★1
+										</span>
 
-		if (currentPage != null &&
-				totalPage != null &&
-				totalPage > 1) {
-		%>
+									</c:otherwise>
 
-		<div class="pagination">
+								</c:choose>
 
-			<%
-			if (currentPage > 1) {
-			%>
+							</td>
 
-			<a href="GachaHistoryServlet?page=<%=currentPage - 1%>"> 前へ </a>
+							<td>
 
-			<%
-			}
-			%>
+								<fmt:formatDate
+									value="${history.gachaDate}"
+									pattern="yyyy-MM-dd" />
 
-			<span> ページ <%=currentPage%> / <%=totalPage%>
+							</td>
 
-			</span>
+						</tr>
 
-			<%
-			if (currentPage < totalPage) {
-			%>
+					</c:forEach>
 
-			<a href="GachaHistoryServlet?page=<%=currentPage + 1%>"> 次へ </a>
+				</table>
 
-			<%
-			}
-			%>
+			</c:when>
 
-		</div>
+			<c:otherwise>
 
-		<%
-		}
-		%>
+				<div class="empty-message">
+
+					ガチャ履歴はありません
+
+				</div>
+
+			</c:otherwise>
+
+		</c:choose>
+
+		<c:if test="${not empty currentPage
+			&& not empty totalPage
+			&& totalPage > 1}">
+
+			<div class="pagination">
+
+				<c:if test="${currentPage > 1}">
+
+					<a href="GachaHistoryServlet?page=${currentPage - 1}">
+
+						前へ
+
+					</a>
+
+				</c:if>
+
+				<span>
+
+					ページ
+					${currentPage}
+					/
+					${totalPage}
+
+				</span>
+
+				<c:if test="${currentPage < totalPage}">
+
+					<a href="GachaHistoryServlet?page=${currentPage + 1}">
+
+						次へ
+
+					</a>
+
+				</c:if>
+
+			</div>
+
+		</c:if>
 
 	</div>
 
 	<div class="history-links">
 
-		<a href="GachaServlet"> ガチャへ戻る </a> <a href="TopServlet"> TOPへ戻る </a>
+		<a href="GachaServlet">
+
+			ガチャへ戻る
+
+		</a>
+
+		<a href="TopServlet">
+
+			TOPへ戻る
+
+		</a>
 
 	</div>
 

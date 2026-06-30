@@ -1,31 +1,9 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
+<%@ page language="java"
+	contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ page import="java.util.List"%>
-<%@ page import="model.MonsterMaster"%>
-
-<%
-List<MonsterMaster> list = (List<MonsterMaster>) request.getAttribute("monsterList");
-
-List<Character> genderList = (List<Character>) request.getAttribute("genderList");
-
-boolean hasRare = false;
-
-if (list != null) {
-
-	for (MonsterMaster monster : list) {
-
-		if (monster.getRank() == 3) {
-
-	hasRare = true;
-	break;
-
-		}
-
-	}
-
-}
-%>
+<%@ taglib prefix="c"
+	uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 
@@ -44,121 +22,142 @@ if (list != null) {
 
 <body>
 
+	<c:set var="hasRare" value="false" />
+
+	<c:forEach var="monster"
+		items="${monsterList}">
+
+		<c:if test="${monster.rank == 3}">
+			<c:set var="hasRare"
+				value="true" />
+		</c:if>
+
+	</c:forEach>
+
 	<h1>10連ガチャ結果</h1>
 
-	<%
-	if (hasRare) {
-	%>
-
-	<div class="rare-message">★3モンスター獲得！</div>
-
-	<%
-	}
-	%>
-
-	<%
-	if (list != null && !list.isEmpty()) {
-	%>
-
-	<div class="result-grid">
-
-		<%
-		for (int i = 0; i < list.size(); i++) {
-
-			MonsterMaster monster = list.get(i);
-
-			char gender = genderList.get(i);
-		%>
-
-		<div class="monster-card-result">
-
-			<%
-			if (monster.getRank() == 3) {
-			%>
-
-			<div class="card-rank-star3">★3</div>
-
-			<%
-			} else {
-			%>
-
-			<div class="card-rank">
-
-				★<%=monster.getRank()%>
-
-			</div>
-
-			<%
-			}
-			%>
-
-			<img
-				src="${pageContext.request.contextPath}/images/monster/<%= monster.getMonsterId() %>.png"
-				alt="<%= monster.getMonsterName() %>">
-
-			<div class="card-name">
-
-				<%=monster.getMonsterName()%>
-
-			</div>
-
-			<div class="card-gender">
-
-				<%
-				if (gender == 'M') {
-				%>
-
-				<span class="gender-male"> ♂ オス </span>
-
-				<%
-				} else {
-				%>
-
-				<span class="gender-female"> ♀ メス </span>
-
-				<%
-				}
-				%>
-
-			</div>
-
-			<%
-			if (i == 9) {
-			%>
-
-			<div class="guarantee-slot">★2以上確定枠</div>
-
-			<%
-			}
-			%>
-
+	<c:if test="${hasRare}">
+		<div class="rare-message">
+			★3モンスター獲得！
 		</div>
+	</c:if>
 
-		<%
-		}
-		%>
+	<c:choose>
 
-	</div>
+		<c:when test="${not empty monsterList}">
 
-	<%
-	} else {
-	%>
+			<div class="result-grid">
 
-	<div class="result-box">
+				<c:forEach var="monster"
+					items="${monsterList}"
+					varStatus="status">
 
-		<p>ガチャ結果を取得できませんでした。</p>
+					<c:set var="gender"
+						value="${genderList[status.index]}" />
 
-	</div>
+					<div class="monster-card-result">
 
-	<%
-	}
-	%>
+						<c:choose>
+
+							<c:when test="${monster.rank == 3}">
+
+								<div class="card-rank-star3">
+									★3
+								</div>
+
+							</c:when>
+
+							<c:otherwise>
+
+								<div class="card-rank">
+
+									★${monster.rank}
+
+								</div>
+
+							</c:otherwise>
+
+						</c:choose>
+
+						<img
+							src="${pageContext.request.contextPath}/images/monster/${monster.monsterId}.png"
+							alt="${monster.monsterName}">
+
+						<div class="card-name">
+
+							<c:out value="${monster.monsterName}" />
+
+						</div>
+
+						<div class="card-gender">
+
+							<c:choose>
+
+    <c:when test="${gender.toString() eq 'M'}">
+
+        <span class="gender-male">
+            ♂ オス
+        </span>
+
+    </c:when>
+
+    <c:otherwise>
+
+        <span class="gender-female">
+            ♀ メス
+        </span>
+
+    </c:otherwise>
+
+</c:choose>
+
+						</div>
+
+						<c:if test="${status.index == 9}">
+
+							<div class="guarantee-slot">
+
+								★2以上確定枠
+
+							</div>
+
+						</c:if>
+
+					</div>
+
+				</c:forEach>
+
+			</div>
+
+		</c:when>
+
+		<c:otherwise>
+
+			<div class="result-box">
+
+				<p>
+					ガチャ結果を取得できませんでした。
+				</p>
+
+			</div>
+
+		</c:otherwise>
+
+	</c:choose>
 
 	<div class="gacha-links">
 
-		<a href="GachaServlet"> もう一度ガチャを引く </a> <a href="TopServlet">
+		<a href="GachaServlet">
 
-			TOPへ戻る </a>
+			もう一度ガチャを引く
+
+		</a>
+
+		<a href="TopServlet">
+
+			TOPへ戻る
+
+		</a>
 
 	</div>
 

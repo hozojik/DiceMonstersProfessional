@@ -1,13 +1,9 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
+<%@ page language="java"
+	contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ page import="model.MonsterMaster"%>
-
-<%
-MonsterMaster monster = (MonsterMaster) request.getAttribute("monster");
-
-Character gender = (Character) request.getAttribute("gender");
-%>
+<%@ taglib prefix="c"
+	uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 
@@ -28,95 +24,155 @@ Character gender = (Character) request.getAttribute("gender");
 
 	<h1>ガチャ結果</h1>
 
-	<%
-	if (monster != null) {
-	%>
+	<c:choose>
 
-	<%
-	if (monster.getRank() == 3) {
-	%>
+		<c:when test="${not empty monster}">
 
-	<div class="rare-message">★3モンスター獲得！</div>
+			<c:if test="${monster.rank == 3}">
 
-	<%
-	}
-	%>
+				<div class="rare-message">
 
-	<div class="result-box">
+					★3モンスター獲得！
 
-		<div class="monster-image-area">
+				</div>
 
-			<img
-				src="${pageContext.request.contextPath}/images/monster/<%= monster.getMonsterId() %>.png"
-				alt="<%= monster.getMonsterName() %>">
+			</c:if>
 
-		</div>
+			<div class="result-box">
 
-		<div class="result-name">
+				<div class="monster-image-area">
 
-			<%=monster.getMonsterName()%>
+					<img
+						src="${pageContext.request.contextPath}/images/monster/${monster.monsterId}.png"
+						alt="${monster.monsterName}">
 
-		</div>
+				</div>
 
-		<div class="status-grid">
+				<div class="result-name">
 
-			<div class="status-row">
+					<c:out value="${monster.monsterName}" />
 
-				<span class="status-label"> 性別 </span> <span> <%
- if (gender != null && gender == 'M') {
- %> <span class="gender-male"> ♂ オス </span> <%
- } else {
- %> <span class="gender-female"> ♀ メス </span> <%
- }
- %>
+				</div>
 
-				</span>
+				<div class="status-grid">
+
+					<div class="status-row">
+
+						<span class="status-label">
+
+							性別
+
+						</span>
+
+						<span>
+
+							<c:choose>
+
+    <c:when test="${gender eq 'M'}">
+
+        <span class="gender-male">
+            ♂ オス
+        </span>
+
+    </c:when>
+
+    <c:otherwise>
+
+        <span class="gender-female">
+            ♀ メス
+        </span>
+
+    </c:otherwise>
+
+</c:choose>
+
+						</span>
+
+					</div>
+
+					<div class="status-row">
+
+						<span class="status-label">
+
+							レア度
+
+						</span>
+
+						<span>
+
+							★${monster.rank}
+
+						</span>
+
+					</div>
+
+					<div class="status-row">
+
+						<span class="status-label">
+
+							HP
+
+						</span>
+
+						<span>
+
+							${monster.baseHp}
+
+						</span>
+
+					</div>
+
+					<div class="status-row">
+
+						<span class="status-label">
+
+							攻撃力
+
+						</span>
+
+						<span>
+
+							${monster.baseAt}
+
+						</span>
+
+					</div>
+
+				</div>
 
 			</div>
 
-			<div class="status-row">
+		</c:when>
 
-				<span class="status-label"> レア度 </span> <span> ★<%=monster.getRank()%>
-				</span>
+		<c:otherwise>
 
-			</div>
+			<div class="result-box">
 
-			<div class="status-row">
+				<p>
 
-				<span class="status-label"> HP </span> <span> <%=monster.getBaseHp()%>
-				</span>
+					モンスター情報を取得できませんでした。
 
-			</div>
-
-			<div class="status-row">
-
-				<span class="status-label"> 攻撃力 </span> <span> <%=monster.getBaseAt()%>
-				</span>
+				</p>
 
 			</div>
 
-		</div>
+		</c:otherwise>
 
-	</div>
-
-	<%
-	} else {
-	%>
-
-	<div class="result-box">
-
-		<p>モンスター情報を取得できませんでした。</p>
-
-	</div>
-
-	<%
-	}
-	%>
+	</c:choose>
 
 	<div class="gacha-links">
 
-		<a href="GachaServlet"> もう一度ガチャを引く </a> <a href="TopServlet">
-			TOPへ戻る </a>
+		<a href="GachaServlet">
+
+			もう一度ガチャを引く
+
+		</a>
+
+		<a href="TopServlet">
+
+			TOPへ戻る
+
+		</a>
 
 	</div>
 

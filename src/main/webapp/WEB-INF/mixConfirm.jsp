@@ -1,6 +1,19 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
+
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
+
+<c:set var="contextPath" value="${pageContext.request.contextPath}" />
+
+<c:set var="mixMonsterServletPath"
+	value="${contextPath}/MixMonsterServlet" />
+
+<c:set var="mixExecuteServletPath"
+	value="${contextPath}/MixExecuteServlet" />
+
+<c:set var="resultMonsterGender" value="?" />
+
+<c:set var="resultMonsterInitialLevel" value="1" />
 
 <!DOCTYPE html>
 
@@ -12,8 +25,7 @@
 
 <title>配合確認</title>
 
-<link rel="stylesheet"
-	href="${pageContext.request.contextPath}/css/monsterList.css">
+<link rel="stylesheet" href="${contextPath}/css/monsterList.css">
 
 </head>
 
@@ -23,95 +35,101 @@
 
 	<div class="menu">
 
-		<a href="${pageContext.request.contextPath}/MixMonsterServlet">
-
-			配合画面へ戻る </a>
+		<a href="${mixMonsterServletPath}"> 配合画面へ戻る </a>
 
 	</div>
 
 	<div class="mix-confirm-container">
-		<div class="monster-card">
 
-			<img
-				src="${pageContext.request.contextPath}/images/monster/${monster1.monsterId}.png"
-				alt="${monster1.monsterName}">
+		<c:forEach var="cardPosition" begin="1" end="3">
 
-			<div class="monster-name">${monster1.monsterName}</div>
+			<c:choose>
 
-			<div class="monster-rank">★${monster1.rank}</div>
+				<c:when test="${cardPosition == 1}">
 
-			<div class="status">
+					<c:set var="displayMonster" value="${monster1}" />
 
-				<p>性別：${monster1.genderMark}</p>
+					<c:set var="displayGender" value="${monster1.genderMark}" />
 
-				<p>Lv：${monster1.level}</p>
+					<c:set var="displayLevel" value="${monster1.level}" />
 
-			</div>
+				</c:when>
 
-		</div>
+				<c:when test="${cardPosition == 2}">
 
-		<div class="mix-arrow">＋</div>
+					<c:set var="displayMonster" value="${monster2}" />
 
-		<div class="monster-card">
+					<c:set var="displayGender" value="${monster2.genderMark}" />
 
-			<img
-				src="${pageContext.request.contextPath}/images/monster/${monster2.monsterId}.png"
-				alt="${monster2.monsterName}">
+					<c:set var="displayLevel" value="${monster2.level}" />
 
-			<div class="monster-name">${monster2.monsterName}</div>
+				</c:when>
 
-			<div class="monster-rank">★${monster2.rank}</div>
+				<c:otherwise>
 
-			<div class="status">
+					<c:set var="displayMonster" value="${resultMonster}" />
 
-				<p>性別：${monster2.genderMark}</p>
+					<c:set var="displayGender" value="${resultMonsterGender}" />
 
-				<p>Lv：${monster2.level}</p>
+					<c:set var="displayLevel" value="${resultMonsterInitialLevel}" />
 
-			</div>
+				</c:otherwise>
 
-		</div>
+			</c:choose>
 
-		<div class="mix-arrow">→</div>
+			<div class="monster-card">
 
-		<div class="monster-card">
+				<img
+					src="${contextPath}/images/monster/${displayMonster.monsterId}.png"
+					alt="${displayMonster.monsterName}">
 
-			<img
-				src="${pageContext.request.contextPath}/images/monster/${resultMonster.monsterId}.png"
-				alt="${resultMonster.monsterName}">
+				<div class="monster-name">${displayMonster.monsterName}</div>
 
-			<div class="monster-name">${resultMonster.monsterName}</div>
+				<div class="monster-rank">★${displayMonster.rank}</div>
 
-			<div class="monster-rank">★${resultMonster.rank}</div>
+				<div class="status">
 
-			<div class="status">
+					<p>性別：${displayGender}</p>
 
-				<p>性別：?</p>
+					<p>Lv：${displayLevel}</p>
 
-				<p>Lv：1</p>
+				</div>
 
 			</div>
 
-		</div>
+			<c:choose>
+
+				<c:when test="${cardPosition == 1}">
+
+					<div class="mix-arrow">＋</div>
+
+				</c:when>
+
+				<c:when test="${cardPosition == 2}">
+
+					<div class="mix-arrow">→</div>
+
+				</c:when>
+
+			</c:choose>
+
+		</c:forEach>
 
 	</div>
 
 	<div class="button-area">
 
-		<form action="${pageContext.request.contextPath}/MixExecuteServlet"
-			method="post">
+		<form action="${mixExecuteServletPath}" method="post">
 
 			<input type="hidden" name="monsterBoxId1"
 				value="${monster1.monsterBoxId}"> <input type="hidden"
-				name="monsterBoxId2" value="${monster2.monsterBoxId}"> <input
-				type="hidden" name="resultMonsterId" value="${resultMonsterId}">
+				name="monsterBoxId2" value="${monster2.monsterBoxId}">
 
 			<button type="submit">配合する</button>
 
 		</form>
 
-		<form action="${pageContext.request.contextPath}/MixMonsterServlet"
-			method="get">
+		<form action="${mixMonsterServletPath}" method="get">
 
 			<button type="submit">戻る</button>
 

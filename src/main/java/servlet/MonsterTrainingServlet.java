@@ -1,6 +1,10 @@
 package servlet;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 
 import jakarta.servlet.RequestDispatcher;
@@ -12,195 +16,507 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import dao.ItemBoxDAO;
+import dao.MonsterTrainingDAO;
+import dao.MonsterTrainingDAO.TrainingResult;
+import dao.MonsterTrainingDAO.TrainingStatus;
 import dao.MonsterboxDAO;
 import model.ItemBox;
 import model.KozinMonster;
-import model.MonsterLevelResult;
-import model.MonsterLevelUtil;
 import model.Player;
 
 @WebServlet("/MonsterTrainingServlet")
 public class MonsterTrainingServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
-	protected void doGet(HttpServletRequest request, HttpServletResponse response)
+	private static final int TAP_TRAINING_ITEM_ID = 0;
+	private static final int DEFAULT_ITEM_QUANTITY = 1;
+	private static final int CSRF_TOKEN_BYTE_LENGTH = 32;
+
+	private static final String CHARACTER_ENCODING = "UTF-8";
+
+	private static final String LOGIN_PLAYER_SESSION_KEY = "loginPlayer";
+	private static final String SUCCESS_MESSAGE_SESSION_KEY = "successMsg";
+	private static final String ERROR_MESSAGE_SESSION_KEY = "errorMsg";
+	private static final String CSRF_TOKEN_SESSION_KEY = "trainingCsrfToken";
+
+	private static final String MONSTER_ATTRIBUTE = "monster";
+	private static final String ITEM_LIST_ATTRIBUTE = "itemList";
+	private static final String CSRF_TOKEN_ATTRIBUTE = "trainingCsrfToken";
+
+	private static final String MONSTER_BOX_ID_PARAMETER = "monsterBoxId";
+	private static final String ITEM_ID_PARAMETER = "itemId";
+	private static final String QUANTITY_PARAMETER = "quantity";
+	private static final String CSRF_TOKEN_PARAMETER = "trainingCsrfToken";
+
+	private static final String LOGIN_SERVLET_PATH = "/LoginServlet";
+	private static final String MONSTER_LIST_SERVLET_PATH = "/MonsterListServlet";
+	private static final String MONSTER_TRAINING_SERVLET_PATH = "/MonsterTrainingServlet";
+	private static final String MONSTER_TRAINING_JSP_PATH = "/WEB-INF/monsterTraining.jsp";
+
+	private static final String INVALID_INPUT_ERROR = "入力値が正しくありません。";
+	private static final String INVALID_OPERATION_ERROR = "不正な操作です。";
+	private static final String MONSTER_NOT_FOUND_ERROR = "対象のモンスターが見つかりませんでした。";
+	private static final String MAX_LEVEL_ERROR = "このモンスターは既に最大レベルに達しています。";
+	private static final String ITEM_USE_ERROR = "アイテムが足りないか、使用できませんでした。";
+	private static final String TRAINING_FAILED_ERROR = "育成処理に失敗しました。";
+
+	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+	@Override
+	protected void doGet(
+			HttpServletRequest request,
+			HttpServletResponse response)
 			throws ServletException, IOException {
 
 		HttpSession session = request.getSession(false);
+		Player loginPlayer = getLoginPlayer(session);
 
-		if (session == null) {
-			response.sendRedirect(request.getContextPath() + "/LoginServlet");
+		if (loginPlayer == null) {
+			redirectToLogin(request, response);
 			return;
 		}
 
-		Player loginPlayer = (Player) session.getAttribute("loginPlayer");
+		Integer monsterBoxId = getOptionalIntParameter(
+				request,
+				MONSTER_BOX_ID_PARAMETER);
 
-		if (loginPlayer == null) {
-			response.sendRedirect(request.getContextPath() + "/LoginServlet");
+		if (monsterBoxId == null) {
+			redirectToMonsterList(request, response);
 			return;
 		}
 
 		int playerId = loginPlayer.getPlayerId();
 
-		String monsterBoxIdParam = request.getParameter("monsterBoxId");
+		MonsterboxDAO monsterBoxDao = new MonsterboxDAO();
+		KozinMonster trainingMonster = monsterBoxDao.findTrainingMonster(
+				monsterBoxId,
+				playerId);
 
-		if (monsterBoxIdParam == null || monsterBoxIdParam.isEmpty()) {
-			response.sendRedirect(request.getContextPath() + "/MonsterListServlet");
+		if (trainingMonster == null) {
+			redirectToMonsterList(request, response);
 			return;
 		}
 
-		int monsterBoxId;
+		ItemBoxDAO itemBoxDao = new ItemBoxDAO();
+		List<ItemBox> trainingItemList = itemBoxDao.findTrainingItems(
+				playerId);
 
-		try {
-			monsterBoxId = Integer.parseInt(monsterBoxIdParam);
-		} catch (NumberFormatException e) {
-			response.sendRedirect(request.getContextPath() + "/MonsterListServlet");
-			return;
-		}
+		setTrainingPageAttributes(
+				request,
+				trainingMonster,
+				trainingItemList);
 
-		MonsterboxDAO monsterDao = new MonsterboxDAO();
-		KozinMonster monster = monsterDao.findTrainingMonster(monsterBoxId, playerId);
+		moveSessionMessageToRequest(
+				request,
+				session,
+				SUCCESS_MESSAGE_SESSION_KEY);
 
-		if (monster == null) {
-			response.sendRedirect(request.getContextPath() + "/MonsterListServlet");
-			return;
-		}
+		moveSessionMessageToRequest(
+				request,
+				session,
+				ERROR_MESSAGE_SESSION_KEY);
 
-		ItemBoxDAO itemDao = new ItemBoxDAO();
-		List<ItemBox> itemList = itemDao.findTrainingItems(playerId);
-
-		request.setAttribute("monster", monster);
-		request.setAttribute("itemList", itemList);
-
-		String successMsg = (String) session.getAttribute("successMsg");
-		String errorMsg = (String) session.getAttribute("errorMsg");
-
-		if (successMsg != null) {
-			request.setAttribute("successMsg", successMsg);
-			session.removeAttribute("successMsg");
-		}
-
-		if (errorMsg != null) {
-			request.setAttribute("errorMsg", errorMsg);
-			session.removeAttribute("errorMsg");
-		}
-
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/WEB-INF/monsterTraining.jsp");
-
-		dispatcher.forward(request, response);
+		exposeCsrfToken(request, session);
+		forwardToTrainingPage(request, response);
 	}
 
-	protected void doPost(HttpServletRequest request, HttpServletResponse response)
+	@Override
+	protected void doPost(
+			HttpServletRequest request,
+			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		request.setCharacterEncoding("UTF-8");
+		request.setCharacterEncoding(CHARACTER_ENCODING);
 
 		HttpSession session = request.getSession(false);
-
-		if (session == null) {
-			response.sendRedirect(request.getContextPath() + "/LoginServlet");
-			return;
-		}
-
-		Player loginPlayer = (Player) session.getAttribute("loginPlayer");
+		Player loginPlayer = getLoginPlayer(session);
 
 		if (loginPlayer == null) {
-			response.sendRedirect(request.getContextPath() + "/LoginServlet");
+			redirectToLogin(request, response);
 			return;
 		}
 
-		int playerId = loginPlayer.getPlayerId();
+		Integer monsterBoxId = getOptionalIntParameter(
+				request,
+				MONSTER_BOX_ID_PARAMETER);
 
-		int monsterBoxId;
+		if (monsterBoxId == null) {
+			setSessionErrorMessage(session, INVALID_INPUT_ERROR);
+			redirectToMonsterList(request, response);
+			return;
+		}
+
+		if (!consumeValidCsrfToken(request, session)) {
+			setSessionErrorMessage(session, INVALID_OPERATION_ERROR);
+			redirectToTrainingPage(
+					request,
+					response,
+					monsterBoxId);
+			return;
+		}
+
 		int itemId;
-		int singleItemExp;
 		int quantity;
 
 		try {
-			monsterBoxId = Integer.parseInt(request.getParameter("monsterBoxId"));
-			itemId = Integer.parseInt(request.getParameter("itemId"));
-			singleItemExp = Integer.parseInt(request.getParameter("itemExp"));
+			itemId = getRequiredIntParameter(
+					request,
+					ITEM_ID_PARAMETER);
 
-			String quantityParam = request.getParameter("quantity");
+			quantity = getTrainingQuantity(
+					request,
+					itemId);
 
-			if (quantityParam == null || quantityParam.isEmpty()) {
-				quantity = 1;
-			} else {
-				quantity = Integer.parseInt(quantityParam);
-			}
 		} catch (NumberFormatException e) {
-			session.setAttribute("errorMsg", "入力値が正しくありません。");
-			response.sendRedirect(request.getContextPath() + "/MonsterListServlet");
+			setSessionErrorMessage(session, INVALID_INPUT_ERROR);
+
+			redirectToTrainingPage(
+					request,
+					response,
+					monsterBoxId);
 			return;
 		}
 
-		if (quantity < 1) {
-			quantity = 1;
-		}
+		MonsterTrainingDAO trainingDao = new MonsterTrainingDAO();
 
-		MonsterboxDAO monsterDao = new MonsterboxDAO();
-		KozinMonster monster = monsterDao.findTrainingMonster(monsterBoxId, playerId);
+		TrainingResult trainingResult = trainingDao.train(
+				loginPlayer.getPlayerId(),
+				monsterBoxId,
+				itemId,
+				quantity);
 
-		if (monster == null) {
-			session.setAttribute("errorMsg", "対象のモンスターが見つかりませんでした。");
-			response.sendRedirect(request.getContextPath() + "/MonsterListServlet");
+		handleTrainingResult(
+				session,
+				trainingResult);
+
+		if (trainingResult.getStatus() == TrainingStatus.MONSTER_NOT_FOUND) {
+
+			redirectToMonsterList(request, response);
 			return;
 		}
 
-		if (monster.getLevel() >= MonsterLevelUtil.MAX_LEVEL) {
-			session.setAttribute("errorMsg", "このモンスターは既に最大レベルに達しています。");
-			response.sendRedirect(request.getContextPath()
-					+ "/MonsterTrainingServlet?monsterBoxId=" + monsterBoxId);
-			return;
+		redirectToTrainingPage(
+				request,
+				response,
+				monsterBoxId);
+	}
+
+	private Player getLoginPlayer(HttpSession session) {
+		if (session == null) {
+			return null;
 		}
 
-		ItemBoxDAO itemDao = new ItemBoxDAO();
+		return (Player) session.getAttribute(
+				LOGIN_PLAYER_SESSION_KEY);
+	}
 
-		boolean isProceed;
+	private Integer getOptionalIntParameter(
+			HttpServletRequest request,
+			String parameterName) {
 
-		if (itemId == 0) {
-			isProceed = true;
+		String parameterValue = request.getParameter(
+				parameterName);
+
+		if (parameterValue == null
+				|| parameterValue.isEmpty()) {
+
+			return null;
+		}
+
+		try {
+			return Integer.parseInt(parameterValue);
+
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	private int getRequiredIntParameter(
+			HttpServletRequest request,
+			String parameterName) {
+
+		return Integer.parseInt(
+				request.getParameter(parameterName));
+	}
+
+	private int getTrainingQuantity(
+			HttpServletRequest request,
+			int itemId) {
+
+		if (itemId == TAP_TRAINING_ITEM_ID) {
+			return DEFAULT_ITEM_QUANTITY;
+		}
+
+		String quantityValue = request.getParameter(
+				QUANTITY_PARAMETER);
+
+		if (quantityValue == null
+				|| quantityValue.isEmpty()) {
+
+			return DEFAULT_ITEM_QUANTITY;
+		}
+
+		int quantity = Integer.parseInt(quantityValue);
+
+		if (quantity < DEFAULT_ITEM_QUANTITY) {
+			throw new NumberFormatException(
+					"quantity must be at least 1");
+		}
+
+		return quantity;
+	}
+
+	private void handleTrainingResult(
+			HttpSession session,
+			TrainingResult trainingResult) {
+
+		switch (trainingResult.getStatus()) {
+		case SUCCESS:
+			setSessionSuccessMessage(
+					session,
+					createSuccessMessage(trainingResult));
+			break;
+
+		case MONSTER_NOT_FOUND:
+			setSessionErrorMessage(
+					session,
+					MONSTER_NOT_FOUND_ERROR);
+			break;
+
+		case MAX_LEVEL:
+			setSessionErrorMessage(
+					session,
+					MAX_LEVEL_ERROR);
+			break;
+
+		case ITEM_NOT_AVAILABLE:
+			setSessionErrorMessage(
+					session,
+					ITEM_USE_ERROR);
+			break;
+
+		case INVALID_INPUT:
+			setSessionErrorMessage(
+					session,
+					INVALID_INPUT_ERROR);
+			break;
+
+		case UPDATE_FAILED:
+		case SYSTEM_ERROR:
+		default:
+			setSessionErrorMessage(
+					session,
+					TRAINING_FAILED_ERROR);
+			break;
+		}
+	}
+
+	private String createSuccessMessage(
+			TrainingResult trainingResult) {
+
+		StringBuilder message = new StringBuilder();
+
+		if (trainingResult.getItemId() == TAP_TRAINING_ITEM_ID) {
+
+			message.append("タップ育成で経験値を ")
+					.append(trainingResult.getTotalGainedExp())
+					.append(" 獲得しました！");
+
 		} else {
-			isProceed = itemDao.useItem(playerId, itemId, quantity);
+			message.append("アイテムを ")
+					.append(trainingResult.getQuantity())
+					.append(" 個使用して、経験値を ")
+					.append(trainingResult.getTotalGainedExp())
+					.append(" 獲得しました！");
 		}
 
-		if (isProceed) {
-			int totalGainedExp = singleItemExp * quantity;
+		if (trainingResult.isLevelUp()) {
+			message.append(" Lv")
+					.append(trainingResult.getBeforeLevel())
+					.append(" → Lv")
+					.append(trainingResult.getAfterLevel())
+					.append(" にレベルアップしました！");
+		}
 
-			MonsterLevelResult result = MonsterLevelUtil.addExp(
-					monster.getRank(),
-					monster.getLevel(),
-					monster.getExp(),
-					totalGainedExp);
+		return message.toString();
+	}
 
-			monsterDao.updateMonster(
-					monsterBoxId,
-					result.getExp(),
-					result.getLevel(),
-					result.getMaxExp(),
-					MonsterLevelUtil.MAX_LEVEL);
+	private void setTrainingPageAttributes(
+			HttpServletRequest request,
+			KozinMonster trainingMonster,
+			List<ItemBox> trainingItemList) {
 
-			String actionText;
+		request.setAttribute(
+				MONSTER_ATTRIBUTE,
+				trainingMonster);
 
-			if (itemId == 0) {
-				actionText = "タップ育成で経験値を " + totalGainedExp + " 獲得しました！";
-			} else {
-				actionText = "アイテムを " + quantity + " 個使用して、経験値を "
-						+ totalGainedExp + " 獲得しました！";
+		request.setAttribute(
+				ITEM_LIST_ATTRIBUTE,
+				trainingItemList);
+	}
+
+	private void exposeCsrfToken(
+			HttpServletRequest request,
+			HttpSession session) {
+
+		String csrfToken = (String) session.getAttribute(
+				CSRF_TOKEN_SESSION_KEY);
+
+		if (csrfToken == null) {
+			byte[] randomBytes = new byte[CSRF_TOKEN_BYTE_LENGTH];
+
+			SECURE_RANDOM.nextBytes(randomBytes);
+
+			csrfToken = Base64.getUrlEncoder()
+					.withoutPadding()
+					.encodeToString(randomBytes);
+
+			session.setAttribute(
+					CSRF_TOKEN_SESSION_KEY,
+					csrfToken);
+		}
+
+		request.setAttribute(
+				CSRF_TOKEN_ATTRIBUTE,
+				csrfToken);
+	}
+
+	private boolean consumeValidCsrfToken(
+			HttpServletRequest request,
+			HttpSession session) {
+
+		String requestToken = request.getParameter(
+				CSRF_TOKEN_PARAMETER);
+
+		if (requestToken == null) {
+			return false;
+		}
+
+		synchronized (session) {
+			String sessionToken = (String) session.getAttribute(
+					CSRF_TOKEN_SESSION_KEY);
+
+			if (sessionToken == null) {
+				return false;
 			}
 
-			if (result.isLevelUp()) {
-				actionText += " Lv" + result.getBeforeLevel() + " → Lv"
-						+ result.getLevel() + " にレベルアップしました！";
+			boolean validToken = MessageDigest.isEqual(
+					sessionToken.getBytes(StandardCharsets.UTF_8),
+					requestToken.getBytes(StandardCharsets.UTF_8));
+
+			if (validToken) {
+				session.removeAttribute(
+						CSRF_TOKEN_SESSION_KEY);
 			}
 
-			session.setAttribute("successMsg", actionText);
-		} else {
-			session.setAttribute("errorMsg", "アイテムが足りないか、使用できませんでした。");
+			return validToken;
+		}
+	}
+
+	private void moveSessionMessageToRequest(
+			HttpServletRequest request,
+			HttpSession session,
+			String messageAttributeName) {
+
+		String message = (String) session.getAttribute(
+				messageAttributeName);
+
+		if (message == null) {
+			return;
 		}
 
-		response.sendRedirect(request.getContextPath()
-				+ "/MonsterTrainingServlet?monsterBoxId=" + monsterBoxId);
+		request.setAttribute(
+				messageAttributeName,
+				message);
+
+		session.removeAttribute(
+				messageAttributeName);
+	}
+
+	private void setSessionSuccessMessage(
+			HttpSession session,
+			String successMessage) {
+
+		session.removeAttribute(
+				ERROR_MESSAGE_SESSION_KEY);
+
+		session.setAttribute(
+				SUCCESS_MESSAGE_SESSION_KEY,
+				successMessage);
+	}
+
+	private void setSessionErrorMessage(
+			HttpSession session,
+			String errorMessage) {
+
+		session.removeAttribute(
+				SUCCESS_MESSAGE_SESSION_KEY);
+
+		session.setAttribute(
+				ERROR_MESSAGE_SESSION_KEY,
+				errorMessage);
+	}
+
+	private void redirectToLogin(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		redirect(
+				request,
+				response,
+				LOGIN_SERVLET_PATH);
+	}
+
+	private void redirectToMonsterList(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		redirect(
+				request,
+				response,
+				MONSTER_LIST_SERVLET_PATH);
+	}
+
+	private void redirectToTrainingPage(
+			HttpServletRequest request,
+			HttpServletResponse response,
+			int monsterBoxId)
+			throws IOException {
+
+		String destinationPath = MONSTER_TRAINING_SERVLET_PATH
+				+ "?"
+				+ MONSTER_BOX_ID_PARAMETER
+				+ "="
+				+ monsterBoxId;
+
+		redirect(
+				request,
+				response,
+				destinationPath);
+	}
+
+	private void redirect(
+			HttpServletRequest request,
+			HttpServletResponse response,
+			String destinationPath)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ destinationPath);
+	}
+
+	private void forwardToTrainingPage(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
+
+		RequestDispatcher dispatcher = request.getRequestDispatcher(
+				MONSTER_TRAINING_JSP_PATH);
+
+		dispatcher.forward(request, response);
 	}
 }

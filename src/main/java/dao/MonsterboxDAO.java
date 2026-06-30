@@ -94,7 +94,7 @@ public class MonsterboxDAO {
 
 							rs.getInt("required_count"),
 							rs.getInt("tagID"),
-							rs.getInt("effect_value"));
+							rs.getDouble("effect_value"));
 
 				}
 			}
@@ -106,7 +106,7 @@ public class MonsterboxDAO {
 	}
 
 	//BattleMonsterインスタンス作成　やま
-	public KozinMonster findBattleMonster(int monsterboxId) {
+	public KozinMonster findBattleMonster(int monsterboxId, int playerId) {
 
 		KozinMonster monster = null;
 
@@ -161,12 +161,14 @@ public class MonsterboxDAO {
 				+ "LEFT JOIN equipment_master eq "
 				+ "ON eb.equipmentID = eq.equipmentID "
 
-				+ "WHERE mb.monsterbox_ID = ?";
+				+ "WHERE mb.monsterbox_ID = ?"
+				+ " AND mb.playerID = ?";
 
 		try (
 				Connection conn = DBManagerSSS.getConnection();
 				PreparedStatement pstmt = conn.prepareStatement(sql)) {
 			pstmt.setInt(1, monsterboxId);
+			pstmt.setInt(2, playerId);
 
 			try (ResultSet rs = pstmt.executeQuery()) {
 				if (rs.next()) {
@@ -569,23 +571,37 @@ public class MonsterboxDAO {
 	//寳蔵寺↑
 
 	//寳蔵寺合成用メソッド↓
-	public boolean deleteMonster(int monsterBoxId) {
+	public boolean deleteMonster(
+			int monsterBoxId,
+			int playerId) {
 
 		String sql = """
 				DELETE FROM monsterbox
 				WHERE monsterbox_ID = ?
+				AND playerID = ?
 				""";
 
 		try (
 				Connection conn = DBManagerSSS.getConnection();
+
 				PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-			pstmt.setInt(1, monsterBoxId);
+			pstmt.setInt(
+					1,
+					monsterBoxId);
 
-			return pstmt.executeUpdate() > 0;
+			pstmt.setInt(
+					2,
+					playerId);
 
-		} catch (Exception e) {
+			return pstmt.executeUpdate() == 1;
+
+		} catch (
+				SQLException
+				| ClassNotFoundException e) {
+
 			e.printStackTrace();
+
 			return false;
 		}
 	}
@@ -845,25 +861,24 @@ public class MonsterboxDAO {
 
 	//	装備関連(miyazaki)
 	public boolean equipEquipment(
-			int monsterBoxId,
-			int equipmentboxID) {
+	        int monsterBoxId,
+	        int equipmentboxID,
+	        int playerId) {
 
-		String sql = "UPDATE monsterbox " +
-				"SET equipmentboxID = ? " +
-				"WHERE monsterbox_ID = ?";
+		String sql =
+			    "UPDATE monsterbox " +
+			    "SET equipmentboxID = ? " +
+			    "WHERE monsterbox_ID = ? " +
+			    "AND playerID = ?";
 
 		try (
 				Connection conn = DBManagerSSS.getConnection();
 
 				PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-			pstmt.setInt(
-					1,
-					equipmentboxID);
-
-			pstmt.setInt(
-					2,
-					monsterBoxId);
+			pstmt.setInt(1, equipmentboxID);
+			pstmt.setInt(2, monsterBoxId);
+			pstmt.setInt(3, playerId);
 
 			return pstmt.executeUpdate() > 0;
 
@@ -876,19 +891,21 @@ public class MonsterboxDAO {
 	}
 
 	public boolean removeEquipment(
-			int monsterBoxId) {
+	        int monsterBoxId,
+	        int playerId) {
 
 		try (Connection conn = DBManagerSSS.getConnection()) {
 
-			String sql = "UPDATE monsterbox " +
-					"SET equipmentboxID = NULL " +
-					"WHERE monsterbox_ID = ?";
+			String sql =
+				    "UPDATE monsterbox " +
+				    "SET equipmentboxID = NULL " +
+				    "WHERE monsterbox_ID = ? " +
+				    "AND playerID = ?";
 
 			PreparedStatement pStmt = conn.prepareStatement(sql);
 
-			pStmt.setInt(
-					1,
-					monsterBoxId);
+			pStmt.setInt(1, monsterBoxId);
+			pStmt.setInt(2, playerId);
 
 			return pStmt.executeUpdate() == 1;
 
@@ -965,7 +982,13 @@ public class MonsterboxDAO {
 			sql += " AND mb.level >= ?";
 		}
 
-		if ("levelDesc".equals(sort)) {
+		if ("newest".equals(sort)) {
+			sql += " ORDER BY mb.monsterbox_ID DESC";
+
+		} else if ("oldest".equals(sort)) {
+			sql += " ORDER BY mb.monsterbox_ID ASC";
+
+		} else if ("levelDesc".equals(sort)) {
 			sql += " ORDER BY mb.level DESC";
 
 		} else if ("levelAsc".equals(sort)) {
@@ -1422,7 +1445,6 @@ public class MonsterboxDAO {
 
 	}
 
-	
 	public List<KozinMonster> findByPlayerIdPaging(
 			int playerId,
 			String sort,
@@ -1538,7 +1560,7 @@ public class MonsterboxDAO {
 
 		return monsterList;
 	}
-	
+
 	public int countByPlayerId(
 			int playerId,
 			Integer element,

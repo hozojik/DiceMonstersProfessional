@@ -24,17 +24,27 @@
 
 			<!-- 自分ステータス -->
 			<div class="status-box player-status">
-				<h2>${battleSession.playerMonster.monster.monsterName}</h2>
-				<p>Lv.${battleSession.playerMonster.monster.level}</p>
+				<h2>
+					<c:out value="${battleSession.playerMonster.monster.monsterName}" />
+				</h2>
 
 				<p>
-					属性： <span
-						class="element-badge element-${battleSession.playerMonster.monster.elementId}">
-						${battleSession.playerMonster.monster.element} </span>
+					Lv.<c:out value="${battleSession.playerMonster.monster.level}" />
 				</p>
 
-				<p>HP：${battleSession.playerMonster.hp} /
-					${battleSession.playerMonster.maxHp}</p>
+				<p>
+					属性：
+					<span class="element-badge element-${battleSession.playerMonster.monster.elementId}">
+						<c:out value="${battleSession.playerMonster.monster.element}" />
+					</span>
+				</p>
+
+				<p>
+					HP：
+					<c:out value="${battleSession.playerMonster.hp}" />
+					/
+					<c:out value="${battleSession.playerMonster.maxHp}" />
+				</p>
 
 				<c:set var="playerHpRate"
 					value="${battleSession.playerMonster.hp * 100 / battleSession.playerMonster.maxHp}" />
@@ -51,24 +61,31 @@
 					</div>
 				</div>
 
-				<p>AT：${battleSession.playerMonster.attack}</p>
+				<p>
+					AT：
+					<c:out value="${battleSession.playerMonster.attack}" />
+				</p>
 
 				<p>
-					スキル： <span
-						title="${battleSession.playerMonster.monster.skillEffect}">
-						${battleSession.playerMonster.monster.skillName} ⓘ </span>
+					スキル：
+					<span title="${battleSession.playerMonster.monster.skillEffect}">
+						<c:out value="${battleSession.playerMonster.monster.skillName}" />
+						ⓘ
+					</span>
 				</p>
 
 				<c:choose>
-					<c:when
-						test="${empty battleSession.playerMonster.monster.equipment_name}">
+					<c:when test="${empty battleSession.playerMonster.monster.equipment_name}">
 						<p>装備：なし</p>
 					</c:when>
+
 					<c:otherwise>
 						<p>
-							装備： <span
-								title="${battleSession.playerMonster.monster.equipment_effect}">
-								${battleSession.playerMonster.monster.equipment_name} ⓘ </span>
+							装備：
+							<span title="${battleSession.playerMonster.monster.equipment_effect}">
+								<c:out value="${battleSession.playerMonster.monster.equipment_name}" />
+								ⓘ
+							</span>
 						</p>
 					</c:otherwise>
 				</c:choose>
@@ -84,30 +101,48 @@
 			</div>
 
 			<!-- 自分画像 -->
-			<img class="monster-img player-img"
+			<img
+				class="monster-img player-img
+						${attackAnimation eq 'playerAttack' ? 'attack-lunge-right' : ''}
+						${attackAnimation eq 'enemyAttack' ? 'damage-shake' : ''}
+					"
 				src="${pageContext.request.contextPath}/images/monster/${battleSession.playerMonster.monster.monsterId}.png"
 				alt="player">
 
 			<div class="vs-area">VS</div>
 
 			<!-- 敵画像 -->
-			<img class="monster-img enemy-img"
+			<img
+				class="monster-img enemy-img
+						${attackAnimation eq 'enemyAttack' ? 'attack-lunge-left' : ''}
+						${attackAnimation eq 'playerAttack' ? 'damage-shake' : ''}
+					"
 				src="${pageContext.request.contextPath}/images/monster/${battleSession.enemyMonster.monster.monsterId}.png"
 				alt="enemy">
 
 			<!-- 敵ステータス -->
 			<div class="status-box enemy-status">
-				<h2>${battleSession.enemyMonster.monster.monsterName}</h2>
-				<p>Lv.${battleSession.enemyMonster.monster.level}</p>
+				<h2>
+					<c:out value="${battleSession.enemyMonster.monster.monsterName}" />
+				</h2>
 
 				<p>
-					属性： <span
-						class="element-badge element-${battleSession.enemyMonster.monster.elementId}">
-						${battleSession.enemyMonster.monster.element} </span>
+					Lv.<c:out value="${battleSession.enemyMonster.monster.level}" />
 				</p>
 
-				<p>HP：${battleSession.enemyMonster.hp} /
-					${battleSession.enemyMonster.maxHp}</p>
+				<p>
+					属性：
+					<span class="element-badge element-${battleSession.enemyMonster.monster.elementId}">
+						<c:out value="${battleSession.enemyMonster.monster.element}" />
+					</span>
+				</p>
+
+				<p>
+					HP：
+					<c:out value="${battleSession.enemyMonster.hp}" />
+					/
+					<c:out value="${battleSession.enemyMonster.maxHp}" />
+				</p>
 
 				<c:set var="enemyHpRate"
 					value="${battleSession.enemyMonster.hp * 100 / battleSession.enemyMonster.maxHp}" />
@@ -124,18 +159,23 @@
 					</div>
 				</div>
 
-				<p>AT：${battleSession.enemyMonster.attack}</p>
+				<p>
+					AT：
+					<c:out value="${battleSession.enemyMonster.attack}" />
+				</p>
 
 				<c:choose>
-					<c:when
-						test="${empty battleSession.enemyMonster.monster.equipment_name}">
+					<c:when test="${empty battleSession.enemyMonster.monster.equipment_name}">
 						<p>装備：なし</p>
 					</c:when>
+
 					<c:otherwise>
 						<p>
-							装備： <span
-								title="${battleSession.enemyMonster.monster.equipment_effect}">
-								${battleSession.enemyMonster.monster.equipment_name} ⓘ </span>
+							装備：
+							<span title="${battleSession.enemyMonster.monster.equipment_effect}">
+								<c:out value="${battleSession.enemyMonster.monster.equipment_name}" />
+								ⓘ
+							</span>
 						</p>
 					</c:otherwise>
 				</c:choose>
@@ -160,8 +200,15 @@
 
 				<c:forEach var="act" items="${playerActs}">
 					<div class="act-row" title="${act.actInfo}">
-						<span class="dice-num player-dice-num">${act.dicePosition}</span>
-						<span>${act.actName}</span> <span class="info-mark">ⓘ</span>
+						<span class="dice-num player-dice-num">
+							<c:out value="${act.dicePosition}" />
+						</span>
+
+						<span>
+							<c:out value="${act.actName}" />
+						</span>
+
+						<span class="info-mark">ⓘ</span>
 					</div>
 				</c:forEach>
 			</div>
@@ -171,7 +218,14 @@
 
 				<c:forEach var="act" items="${enemyActs}">
 					<div class="act-row" title="${act.actInfo}">
-						<span class="dice-num enemy-dice-num">${act.dicePosition}</span> <span>${act.actName}</span>
+						<span class="dice-num enemy-dice-num">
+							<c:out value="${act.dicePosition}" />
+						</span>
+
+						<span>
+							<c:out value="${act.actName}" />
+						</span>
+
 						<span class="info-mark">ⓘ</span>
 					</div>
 				</c:forEach>
@@ -203,21 +257,29 @@
 					<div class="dice-result">
 
 						<div class="dice-side">
-							<span>あなた</span> <img class="dice-img player-dice-img"
+							<span>あなた</span>
+
+							<img class="dice-img player-dice-img"
 								src="${pageContext.request.contextPath}/images/dice/${battleSession.playerDice}.jpeg"
 								alt="あなたの先攻ダイス">
 
-							<p>${battleSession.playerDice}</p>
+							<p>
+								<c:out value="${battleSession.playerDice}" />
+							</p>
 						</div>
 
 						<div class="dice-vs">VS</div>
 
 						<div class="dice-side">
-							<span>敵</span> <img class="dice-img enemy-dice-img"
+							<span>敵</span>
+
+							<img class="dice-img enemy-dice-img"
 								src="${pageContext.request.contextPath}/images/dice/${battleSession.enemyDice}b.jpeg"
 								alt="敵の先攻ダイス">
 
-							<p>${battleSession.enemyDice}</p>
+							<p>
+								<c:out value="${battleSession.enemyDice}" />
+							</p>
 						</div>
 
 					</div>
@@ -225,11 +287,11 @@
 					<div class="turn-message">
 						<c:choose>
 							<c:when test="${battleSession.playerTurn}">
-						🔵 あなたが先攻！
-					</c:when>
+								🔵 あなたが先攻！
+							</c:when>
 							<c:otherwise>
-						🔴 敵が先攻！
-					</c:otherwise>
+								🔴 敵が先攻！
+							</c:otherwise>
 						</c:choose>
 					</div>
 
@@ -242,11 +304,15 @@
 					<div class="dice-result">
 
 						<div class="dice-side active-dice-side">
-							<span>あなた</span> <img class="dice-img player-dice-img"
+							<span>あなた</span>
+
+							<img class="dice-img player-dice-img"
 								src="${pageContext.request.contextPath}/images/dice/${battleSession.playerDice}.jpeg"
 								alt="あなたの行動ダイス">
 
-							<p>${battleSession.playerDice}</p>
+							<p>
+								<c:out value="${battleSession.playerDice}" />
+							</p>
 						</div>
 
 						<div class="dice-vs">→</div>
@@ -276,11 +342,15 @@
 						<div class="dice-vs">←</div>
 
 						<div class="dice-side active-dice-side">
-							<span>敵</span> <img class="dice-img enemy-dice-img"
+							<span>敵</span>
+
+							<img class="dice-img enemy-dice-img"
 								src="${pageContext.request.contextPath}/images/dice/${battleSession.enemyDice}b.jpeg"
 								alt="敵の行動ダイス">
 
-							<p>${battleSession.enemyDice}</p>
+							<p>
+								<c:out value="${battleSession.enemyDice}" />
+							</p>
 						</div>
 
 					</div>
@@ -315,7 +385,8 @@
 							<c:otherwise>
 								<form action="BattleResultServlet" method="post">
 									<button class="command-btn result-btn" type="submit">
-										リザルトを見る</button>
+										リザルトを見る
+									</button>
 								</form>
 							</c:otherwise>
 						</c:choose>
@@ -323,8 +394,8 @@
 
 					<c:when test="${!battleSession.firstDiceFinished}">
 						<form action="BattleServlet" method="post">
-							<button class="command-btn dice-btn" type="submit" name="action"
-								value="firstDice">🎲 先攻ダイスを振る</button>
+							<button class="command-btn dice-btn" type="submit"
+								name="action" value="firstDice">🎲 先攻ダイスを振る</button>
 						</form>
 					</c:when>
 
@@ -383,15 +454,16 @@
 							<c:forEach var="log" items="${battleSession.battleLog}"
 								varStatus="status">
 								<c:if test="${status.last}">
-									<b> <c:out value="${log}" escapeXml="false" />
+									<b>
+										<c:out value="${log}" escapeXml="false" />
 									</b>
 								</c:if>
 							</c:forEach>
 						</c:when>
 
 						<c:otherwise>
-                        まだログはありません。
-                    </c:otherwise>
+							まだログはありません。
+						</c:otherwise>
 					</c:choose>
 				</div>
 

@@ -1,35 +1,14 @@
 <%@ page language="java"
-contentType="text/html; charset=UTF-8"
-pageEncoding="UTF-8"%>
+	contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
 
-<%@ page import="java.util.List" %>
-<%@ page import="model.EquipmentMaster" %>
-<%@ page import="dao.EquipmentBoxDAO" %>
-<%@ page import="model.KozinMonster" %>
-
-<%
-List<EquipmentMaster> list =
-(List<EquipmentMaster>)
-request.getAttribute(
-"equipmentList");
-
-EquipmentBoxDAO equipmentDao =
-(EquipmentBoxDAO)
-request.getAttribute(
-"equipmentDao");
-
-Boolean sellMode =
-(Boolean)request.getAttribute(
-"sellMode");
-
-if(sellMode == null){
-sellMode = false;
-}
-%>
+<%@ taglib prefix="c"
+	uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 
 <html>
+
 <head>
 
 <meta charset="UTF-8">
@@ -37,7 +16,7 @@ sellMode = false;
 <title>所持装備一覧</title>
 
 <link rel="stylesheet"
-      href="${pageContext.request.contextPath}/css/inventory.css">
+	href="${pageContext.request.contextPath}/css/inventory.css">
 
 </head>
 
@@ -46,63 +25,54 @@ sellMode = false;
 <h1>所持装備一覧</h1>
 
 <div class="gold-area">
-    所持金：${loginPlayer.gold} G
+	所持金：${loginPlayer.gold} G
 </div>
 
-<%
-String message =
-(String)request.getAttribute(
-"message");
+<c:if test="${not empty message}">
 
-if(message != null){
-%>
+	<div class="error-message">
 
-<div class="error-message">
+		${message}
 
-<%= message %>
+	</div>
 
-</div>
-
-<%
-}
-%>
+</c:if>
 
 <div class="filter-area">
 
 <form action="EquipmentInventoryServlet"
-      method="get">
+	method="get">
 
 <select name="sort">
 
-<option value="rarity">
-レア度順
+<option value="rarity"
+    ${empty sort || sort == 'rarity' ? 'selected' : ''}>
+    レア度順
 </option>
 
-<option value="atk">
-攻撃力順
+<option value="atk"
+    ${sort == 'atk' ? 'selected' : ''}>
+    攻撃力順
 </option>
 
-<option value="hp">
-HP順
+<option value="hp"
+    ${sort == 'hp' ? 'selected' : ''}>
+    HP順
 </option>
 
 </select>
 
-<%
-if(sellMode){
-%>
+<c:if test="${sellMode}">
 
 <input type="hidden"
-    name="sellMode"
-    value="true">
+	name="sellMode"
+	value="true">
 
-<%
-}
-%>
+</c:if>
 
 <input type="submit"
-    value="並べ替え"
-    class="game-btn">
+	value="並べ替え"
+	class="game-btn">
 
 </form>
 
@@ -122,264 +92,239 @@ if(sellMode){
 <th>装備中モンスター</th>
 <th>売却価格</th>
 
-<%
-if(sellMode){
-%>
-
-<th>売却</th>
-
-<%
-}
-%>
+<c:if test="${sellMode}">
+	<th>売却</th>
+</c:if>
 
 </tr>
 
-<%
-for(EquipmentMaster equipment : list){
-
-KozinMonster equippedMonster =
-        equipmentDao.findEquippedMonster(
-                equipment.getEquipmentboxID());
-
-%>
+<c:forEach items="${equipmentList}"
+	var="equipment">
 
 <tr>
 
 <td>
 
-<%= equipment.getEquipmentName() %>
+${equipment.equipmentName}
 
+</td>
+
+<td>
+
+<c:choose>
+
+<c:when test="${equipment.rarity == 1}">
+<span class="n">N</span>
+</c:when>
+
+<c:when test="${equipment.rarity == 2}">
+<span class="r">R</span>
+</c:when>
+
+<c:when test="${equipment.rarity == 3}">
+<span class="sr">SR</span>
+</c:when>
+
+<c:when test="${equipment.rarity == 4}">
+<span class="ssr">SSR</span>
+</c:when>
+
+<c:otherwise>
+<span class="ur">UR</span>
+</c:otherwise>
+
+</c:choose>
+
+</td>
+
+<td>
++${equipment.addHp}
+</td>
+
+<td>
++${equipment.addAt}
+</td>
+
+<td>
+
+${equipment.equipmentEffect}
 
 </td>
 
 <td>
 
-<%
-switch(equipment.getRarity()){
+<c:choose>
 
-case 1:
-%> <span class="n">N</span>
-<%
-break;
-
-case 2:
-%> <span class="r">R</span>
-<%
-break;
-
-case 3:
-%> <span class="sr">SR</span>
-<%
-break;
-
-case 4:
-%> <span class="ssr">SSR</span>
-<%
-break;
-
-default:
-%> <span class="ur">UR</span>
-<%
-}
-%>
-
-</td>
-
-<td>
-+<%= equipment.getAddHp() %>
-</td>
-
-<td>
-+<%= equipment.getAddAt() %>
-</td>
-
-<td>
-<%= equipment.getEquipmentEffect() %>
-</td>
-
-<td>
-
-<%
-if(equippedMonster != null){
-%>
+<c:when test="${not empty equipment.equippedMonster}">
 
 <a class="equip-monster-card"
-   href="MonsterDetailServlet?monsterBoxId=<%= equippedMonster.getMonsterBoxId() %>&source=<%= sellMode ? "equipmentSell" : "equipmentInventory" %>">
-   
-    <div class="equip-monster-frame">
+	href="MonsterDetailServlet?monsterBoxId=${equipment.equippedMonster.monsterBoxId}&source=${sellMode ? 'equipmentSell' : 'equipmentInventory'}">
 
-        <img
-            class="equip-monster-img"
-            src="${pageContext.request.contextPath}/images/monster/<%= equippedMonster.getMonsterId() %>.png"
-            alt="<%= equippedMonster.getMonsterName() %>"
-            onerror="this.src='${pageContext.request.contextPath}/images/monster/1.png'">
+<div class="equip-monster-frame">
 
-    </div>
-
-    <div class="equip-monster-info">
-
-        <span class="equip-monster-name">
-            <%= equippedMonster.getMonsterName() %>
-        </span>
-
-        <span class="equip-monster-view">
-            ▶ 詳細を見る
-        </span>
-
-    </div>
-
-</a>
-
-<%
-}else{
-%>
-
-<span class="not-equipped">
-未装備
-</span>
-
-<%
-}
-%>
-
-</td>
-
-<td>
-<%= equipment.getSellPrice() %> G
-</td>
-
-<%
-if(sellMode){
-%>
-
-<td>
-
-<%
-if(equippedMonster == null){
-%>
-
-<form action="EquipmentSellServlet"
-      method="post"
-      onsubmit="return confirm('この装備を売却しますか？');">
-
-<input type="hidden"
-    name="equipmentboxID"
-    value="<%= equipment.getEquipmentboxID() %>">
-
-<input type="submit"
-    value="売却"
-    class="game-btn">
-
-</form>
-
-<%
-}else{
-%>
-
-<span class="equipped-label">
-装備中
-</span>
-
-<%
-}
-%>
-
-</td>
-
-<%
-}
-%>
-
-</tr>
-
-<%
-}
-%>
-
-</table>
-
+<img
+	class="equip-monster-img"
+	src="${pageContext.request.contextPath}/images/monster/${equipment.equippedMonster.monsterId}.png"
+	alt="${equipment.equippedMonster.monsterName}"
+	onerror="this.src='${pageContext.request.contextPath}/images/monster/1.png'">
 
 </div>
 
-<%
-Integer currentPage =
-(Integer)request.getAttribute(
-"currentPage");
+<div class="equip-monster-info">
 
-Integer totalPage =
-(Integer)request.getAttribute(
-"totalPage");
+<span class="equip-monster-name">
 
-String sort =
-request.getParameter(
-"sort");
+${equipment.equippedMonster.monsterName}
 
-if(sort == null){
-sort = "";
-}
+</span>
 
-if(currentPage != null &&
-totalPage != null &&
-totalPage > 1){
-%>
+<span class="equip-monster-view">
+
+▶ 詳細を見る
+
+</span>
+
+</div>
+
+</a>
+
+</c:when>
+
+<c:otherwise>
+
+<span class="not-equipped">
+
+未装備
+
+</span>
+
+</c:otherwise>
+
+</c:choose>
+
+</td>
+
+<td>
+
+${equipment.sellPrice} G
+
+</td>
+
+<c:if test="${sellMode}">
+
+<td>
+
+<c:choose>
+
+<c:when test="${empty equipment.equippedMonster}">
+
+<form action="EquipmentSellServlet"
+	method="post"
+	onsubmit="return confirm('この装備を売却しますか？');">
+
+<input type="hidden"
+	name="equipmentboxID"
+	value="${equipment.equipmentboxID}">
+
+<input type="submit"
+	value="売却"
+	class="game-btn">
+
+</form>
+
+</c:when>
+
+<c:otherwise>
+
+<span class="equipped-label">
+
+装備中
+
+</span>
+
+</c:otherwise>
+
+</c:choose>
+
+</td>
+
+</c:if>
+
+</tr>
+
+</c:forEach>
+
+</table>
+
+</div>
+
+<c:if test="${totalPage > 1}">
 
 <div class="page-wrapper">
 
 <div class="page-area">
 
-<%
-if(currentPage > 1){
-%>
-
-<a href="EquipmentInventoryServlet?page=<%= currentPage - 1 %>&sort=<%= sort %><%= sellMode ? "&sellMode=true" : "" %>">
-← 前へ
-</a>
-
-<%
-}
-%>
+<c:if test="${currentPage > 1}">
+    <c:choose>
+        <c:when test="${sellMode}">
+            <a href="EquipmentInventoryServlet?page=${currentPage - 1}&sort=${sort}&sellMode=true">
+                ← 前へ
+            </a>
+        </c:when>
+        <c:otherwise>
+            <a href="EquipmentInventoryServlet?page=${currentPage - 1}&sort=${sort}">
+                ← 前へ
+            </a>
+        </c:otherwise>
+    </c:choose>
+</c:if>
 
 <span>
-<%= currentPage %> / <%= totalPage %>
+
+${currentPage} / ${totalPage}
+
 </span>
 
-<%
-if(currentPage < totalPage){
-%>
-
-<a href="EquipmentInventoryServlet?page=<%= currentPage + 1 %>&sort=<%= sort %><%= sellMode ? "&sellMode=true" : "" %>">
-次へ →
-</a>
-
-<%
-}
-%>
+<c:if test="${currentPage < totalPage}">
+    <c:choose>
+        <c:when test="${sellMode}">
+            <a href="EquipmentInventoryServlet?page=${currentPage + 1}&sort=${sort}&sellMode=true">
+                次へ →
+            </a>
+        </c:when>
+        <c:otherwise>
+            <a href="EquipmentInventoryServlet?page=${currentPage + 1}&sort=${sort}">
+                次へ →
+            </a>
+        </c:otherwise>
+    </c:choose>
+</c:if>
 
 </div>
 
 </div>
 
-<%
-}
-%>
+</c:if>
 
 <div class="bottom-menu">
 
-<%
-if(sellMode){
-%>
+<c:if test="${sellMode}">
 
 <a href="ShopServlet"
-class="game-link">
-ショップへ戻る </a>
+	class="game-link">
 
-<%
-}
-%>
+ショップへ戻る
+
+</a>
+
+</c:if>
 
 <a href="TopServlet"
-class="game-link">
-トップへ戻る </a>
+	class="game-link">
+
+トップへ戻る
+
+</a>
 
 </div>
 

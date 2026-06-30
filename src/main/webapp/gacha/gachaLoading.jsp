@@ -1,9 +1,13 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
+<%@ taglib prefix="c" uri="jakarta.tags.core"%>
+
+<c:url var="gachaResultUrl" value="/GachaResultServlet" />
+
 <!DOCTYPE html>
 
-<html>
+<html lang="ja">
 
 <head>
 
@@ -34,7 +38,7 @@ html, body {
 <body>
 
 	<video id="summonVideo" autoplay muted playsinline
-		onended="location.href='<%=request.getContextPath()%>/GachaResultServlet';">
+		onended="location.href='${gachaResultUrl}';">
 
 		<source src="${pageContext.request.contextPath}/video/gachaSummon.mp4"
 			type="video/mp4">

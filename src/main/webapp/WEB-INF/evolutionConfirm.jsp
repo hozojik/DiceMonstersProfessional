@@ -2,198 +2,141 @@
 	pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
+<c:url var="monsterListCssUrl" value="/css/monsterList.css" />
+<c:url var="currentMonsterImageUrl"
+	value="/images/monster/${monster.monsterId}.png" />
+<c:url var="questionImageUrl" value="/images/monster/question.png" />
+<c:url var="monsterEvolutionServletUrl" value="/MonsterEvolutionServlet" />
+<c:url var="monsterDetailServletUrl" value="/MonsterDetailServlet" />
+
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+
 <head>
 <meta charset="UTF-8">
 <title>進化確認</title>
 
-<style>
-body {
-	font-family: sans-serif;
-	background-color: #f5f5f5;
-	text-align: center;
-	margin: 0;
-	padding: 20px;
-}
-
-.container {
-	width: 700px;
-	margin: 0 auto;
-	background: white;
-	border-radius: 15px;
-	padding: 25px;
-	box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
-}
-
-.evolution-area {
-	display: flex;
-	justify-content: space-around;
-	align-items: center;
-	margin: 20px 0;
-}
-
-.monster-card {
-	width: 250px;
-	padding: 15px;
-	border: 1px solid #ddd;
-	border-radius: 10px;
-	background: #fafafa;
-}
-
-.monster-image {
-	width: 150px;
-	height: 150px;
-	object-fit: contain;
-}
-
-.arrow {
-	font-size: 40px;
-	font-weight: bold;
-	color: #666;
-}
-
-.monster-name {
-	font-size: 22px;
-	font-weight: bold;
-	margin-top: 10px;
-}
-
-.rank {
-	font-size: 20px;
-	font-weight: bold;
-	color: orange;
-	margin-bottom: 10px;
-}
-
-.status-box {
-	width: 450px;
-	margin: 20px auto;
-	border: 1px solid #ddd;
-	border-radius: 10px;
-	padding: 15px;
-	background-color: #fafafa;
-}
-
-.status-row {
-	display: flex;
-	justify-content: space-between;
-	padding: 8px 0;
-	border-bottom: 1px solid #eee;
-}
-
-.status-row:last-child {
-	border-bottom: none;
-}
-
-.label {
-	font-weight: bold;
-}
-
-.notice {
-	color: #d32f2f;
-	font-weight: bold;
-	margin: 20px 0;
-}
-
-.button-area {
-	display: flex;
-	justify-content: center;
-	gap: 20px;
-	margin-top: 30px;
-}
-
-button {
-	padding: 12px 30px;
-	font-size: 18px;
-	border: none;
-	border-radius: 8px;
-	cursor: pointer;
-	color: white;
-}
-
-.submit-btn {
-	background-color: #4CAF50;
-}
-
-.back-btn {
-	background-color: #757575;
-}
-
-button:hover {
-	opacity: 0.9;
-}
-</style>
+<link rel="stylesheet" href="<c:out value='${monsterListCssUrl}' />">
 </head>
-<body>
 
-	<div class="container">
+<body class="evolution-page">
+
+	<main class="evolution-confirm-container">
 
 		<h1>進化確認</h1>
 
-		<div class="evolution-area">
-			<div class="monster-card">
-				<img class="monster-image"
-					src="${pageContext.request.contextPath}/images/monster/${monster.monsterId}.png"
-					alt="${monster.monsterName}">
-				<div class="monster-name">${monster.monsterName}</div>
-				<div class="rank">★${monster.rank}</div>
+		<c:if test="${not empty errorMsg}">
+			<div class="error-message">
+				<c:out value="${errorMsg}" />
+			</div>
+		</c:if>
+
+		<div class="evolution-monster-row">
+
+			<div class="monster-card evolution-monster-card">
+
+				<img src="<c:out value='${currentMonsterImageUrl}' />"
+					alt="<c:out value='${monster.monsterName}' />">
+
+				<div class="monster-name">
+					<c:out value="${monster.monsterName}" />
+				</div>
+
+				<div class="monster-rank">
+					★
+					<c:out value="${monster.rank}" />
+				</div>
+
 			</div>
 
-			<div class="arrow">→</div>
+			<div class="evolution-arrow" aria-hidden="true">→</div>
 
-			<div class="monster-card">
-				<img class="monster-image"
-					src="${pageContext.request.contextPath}/images/monster/question.png"
-					alt="???">
+			<div class="monster-card evolution-monster-card">
+
+				<img src="<c:out value='${questionImageUrl}' />" alt="???">
+
 				<div class="monster-name">？？？</div>
-				<div class="rank">★${nextRank}</div>
+
+				<div class="monster-rank">
+					★
+					<c:out value="${nextRank}" />
+				</div>
+
 			</div>
+
 		</div>
 
-		<div class="status-box">
-			<div class="status-row">
-				<span class="label">属性</span> <span>${monster.element}</span>
+		<div class="evolution-status-box">
+
+			<div class="evolution-status-row">
+				<span class="evolution-status-label">属性</span> <span> <c:out
+						value="${monster.element}" />
+				</span>
 			</div>
-			<div class="status-row">
-				<span class="label">性別</span> <span>？</span>
+
+			<div class="evolution-status-row">
+				<span class="evolution-status-label">性別</span> <span>？</span>
 			</div>
-			<div class="status-row">
-				<span class="label">レベル</span> <span>1 / 100</span>
+
+			<div class="evolution-status-row">
+				<span class="evolution-status-label">レベル</span> <span>1 / 100</span>
 			</div>
-			<div class="status-row">
-				<span class="label">HP</span> <span>？</span>
+
+			<div class="evolution-status-row">
+				<span class="evolution-status-label">HP</span> <span>？</span>
 			</div>
-			<div class="status-row">
-				<span class="label">攻撃力</span> <span>？</span>
+
+			<div class="evolution-status-row">
+				<span class="evolution-status-label">攻撃力</span> <span>？</span>
 			</div>
+
 		</div>
 
-		<div class="info">
-			<p>進化石：${evolutionStoneCount} / ${requiredItemCount}</p>
+		<div class="evolution-info">
+			<p>
+				進化石：
+				<c:out value="${evolutionStoneCount}" />
+				/
+				<c:out value="${requiredItemCount}" />
+			</p>
 		</div>
 
-		<p class="notice">※進化するとレベルは1に戻ります</p>
+		<p class="evolution-notice">※進化するとレベルは1に戻ります</p>
 
-		<div class="button-area">
-			<form
-				action="${pageContext.request.contextPath}/MonsterEvolutionServlet"
-				method="post">
-				<input type="hidden" name="monsterBoxId"
-					value="${monster.monsterBoxId}">
-				<button type="submit" class="submit-btn">進化する</button>
+		<div class="evolution-button-area">
+
+			<form action="${monsterEvolutionServletUrl}" method="post"
+				onsubmit="return confirmEvolution();">
+
+				<input type="hidden" name="csrfToken"
+					value="<c:out value='${csrfToken}' />"> <input
+					type="hidden" name="monsterBoxId"
+					value="<c:out value='${monster.monsterBoxId}' />">
+
+				<button type="submit" class="evolution-submit-button">進化する
+				</button>
+
 			</form>
 
-			<form
-				action="${pageContext.request.contextPath}/MonsterEvolutionServlet"
-				method="get">
+			<form action="${monsterDetailServletUrl}" method="get">
+
 				<input type="hidden" name="monsterBoxId"
-					value="${monster.monsterBoxId}">
-				<button type="submit" class="back-btn">戻る</button>
+					value="<c:out value='${monster.monsterBoxId}' />">
+
+				<button type="submit" class="evolution-back-button">戻る</button>
+
 			</form>
+
 		</div>
 
-	</div>
+	</main>
+
+	<script>
+		function confirmEvolution() {
+			return window.confirm("本当に進化しますか？\n進化するとレベルは1に戻ります。");
+		}
+	</script>
 
 </body>
+
 </html>

@@ -23,101 +23,146 @@ public class MixRecipeServlet extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
+	private static final String SESSION_LOGIN_PLAYER = "loginPlayer";
+
+	private static final String ATTRIBUTE_RECIPE_LIST = "recipeList";
+	private static final String ATTRIBUTE_CURRENT_PAGE = "currentPage";
+	private static final String ATTRIBUTE_HAS_NEXT_PAGE = "hasNextPage";
+	private static final String ATTRIBUTE_TOTAL_COUNT = "totalCount";
+	private static final String ATTRIBUTE_MAX_PAGE = "maxPage";
+
+	private static final String LOGIN_SERVLET_PATH = "/LoginServlet";
+	private static final String MIX_RECIPE_PAGE_PATH = "/WEB-INF/mixRecipe.jsp";
+
+	private static final int RECIPES_PER_PAGE = 12;
+
 	@Override
-	protected void doGet(
-			HttpServletRequest request,
-			HttpServletResponse response)
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		HttpSession session = request.getSession(
-				false);
-
-		if (session == null) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
-
-			return;
-		}
-
-		Player loginPlayer = (Player) session.getAttribute(
-				"loginPlayer");
+		HttpSession session = request.getSession(false);
+		Player loginPlayer = getLoginPlayer(session);
 
 		if (loginPlayer == null) {
-
-			response.sendRedirect(
-					request.getContextPath()
-							+ "/LoginServlet");
-
+			redirectToLogin(request, response);
 			return;
 		}
 
-		MonsterSearchCondition condition = new MonsterSearchCondition(
-				request);
+		MonsterSearchCondition searchCondition = new MonsterSearchCondition(request);
 
-		int page = PaginationUtil.getPage(
-				request);
+		int currentPage = PaginationUtil.getPage(request);
 
-		int limit = 12;
+		MixRecipeDAO mixRecipeDAO = new MixRecipeDAO();
 
-		MixRecipeDAO dao = new MixRecipeDAO();
-
-		List<MixRecipe> recipeList = dao.findRecipeListPaging(
+		List<MixRecipe> recipeList = findRecipeList(
+				mixRecipeDAO,
 				loginPlayer.getPlayerId(),
-				condition.getMonsterName(),
-				condition.getSort(),
-				condition.getElement(),
-				condition.getRank(),
-				page,
-				limit);
+				searchCondition,
+				currentPage);
 
-		int totalCount = dao.getRecipeCount(
-				condition.getMonsterName(),
-				condition.getElement(),
-				condition.getRank());
+		int totalCount = getRecipeCount(
+				mixRecipeDAO,
+				searchCondition);
 
 		PageInfo pageInfo = new PageInfo(
-				page,
-				limit,
+				currentPage,
+				RECIPES_PER_PAGE,
 				totalCount);
 
-		request.setAttribute(
-				"recipeList",
-				recipeList);
-
-		request.setAttribute(
-				"currentPage",
-				pageInfo.getPage());
-
-		request.setAttribute(
-				"hasNextPage",
-				pageInfo.isHasNextPage());
-
-		request.setAttribute(
-				"totalCount",
-				pageInfo.getTotalCount());
-		
-		request.setAttribute(
-				"maxPage",
-				pageInfo.getMaxPage());
-
-		RequestDispatcher dispatcher = request.getRequestDispatcher(
-				"/WEB-INF/mixRecipe.jsp");
-
-		dispatcher.forward(
+		setRecipePageAttributes(
 				request,
-				response);
+				recipeList,
+				pageInfo);
+
+		forwardToMixRecipePage(request, response);
 	}
 
 	@Override
-	protected void doPost(
+	protected void doPost(HttpServletRequest request, HttpServletResponse response)
+			throws ServletException, IOException {
+
+		doGet(request, response);
+	}
+
+	private Player getLoginPlayer(HttpSession session) {
+
+		if (session == null) {
+			return null;
+		}
+
+		return (Player) session.getAttribute(SESSION_LOGIN_PLAYER);
+	}
+
+	private List<MixRecipe> findRecipeList(
+			MixRecipeDAO mixRecipeDAO,
+			int playerId,
+			MonsterSearchCondition searchCondition,
+			int currentPage) {
+
+		return mixRecipeDAO.findRecipeListPaging(
+				playerId,
+				searchCondition.getMonsterName(),
+				searchCondition.getSort(),
+				searchCondition.getElement(),
+				searchCondition.getRank(),
+				currentPage,
+				RECIPES_PER_PAGE);
+	}
+
+	private int getRecipeCount(
+			MixRecipeDAO mixRecipeDAO,
+			MonsterSearchCondition searchCondition) {
+
+		return mixRecipeDAO.getRecipeCount(
+				searchCondition.getMonsterName(),
+				searchCondition.getElement(),
+				searchCondition.getRank());
+	}
+
+	private void setRecipePageAttributes(
+			HttpServletRequest request,
+			List<MixRecipe> recipeList,
+			PageInfo pageInfo) {
+
+		request.setAttribute(
+				ATTRIBUTE_RECIPE_LIST,
+				recipeList);
+
+		request.setAttribute(
+				ATTRIBUTE_CURRENT_PAGE,
+				pageInfo.getPage());
+
+		request.setAttribute(
+				ATTRIBUTE_HAS_NEXT_PAGE,
+				pageInfo.isHasNextPage());
+
+		request.setAttribute(
+				ATTRIBUTE_TOTAL_COUNT,
+				pageInfo.getTotalCount());
+
+		request.setAttribute(
+				ATTRIBUTE_MAX_PAGE,
+				pageInfo.getMaxPage());
+	}
+
+	private void redirectToLogin(
+			HttpServletRequest request,
+			HttpServletResponse response)
+			throws IOException {
+
+		response.sendRedirect(
+				request.getContextPath()
+						+ LOGIN_SERVLET_PATH);
+	}
+
+	private void forwardToMixRecipePage(
 			HttpServletRequest request,
 			HttpServletResponse response)
 			throws ServletException, IOException {
 
-		doGet(
-				request,
-				response);
+		RequestDispatcher dispatcher = request.getRequestDispatcher(
+				MIX_RECIPE_PAGE_PATH);
+
+		dispatcher.forward(request, response);
 	}
 }

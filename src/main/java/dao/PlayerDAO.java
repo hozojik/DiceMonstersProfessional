@@ -3,6 +3,7 @@ package dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,43 +12,132 @@ import util.DBManagerSSS;
 
 public class PlayerDAO {
 
+	private static final int DEFAULT_PAGE = 1;
+	private static final int DEFAULT_LIMIT = 10;
+
+	private static final String SQL_LOGIN = """
+			SELECT *
+			FROM player
+			WHERE player_name = ?
+			AND password = ?
+			""";
+
+	private static final String SQL_UPDATE_PLAYER = """
+			UPDATE player
+			SET player_name = ?,
+			    password = ?
+			WHERE playerID = ?
+			""";
+
+	private static final String SQL_INSERT_PLAYER = """
+			INSERT INTO player (
+				player_name,
+				password,
+				skillID
+			)
+			VALUES (?, ?, ?)
+			""";
+
+	private static final String SQL_FIND_BY_ID = """
+			SELECT *
+			FROM player
+			WHERE playerID = ?
+			""";
+
+	private static final String SQL_FIND_BATTLE_PLAYERS = """
+			SELECT *
+			FROM player
+			WHERE playerID <> ?
+			ORDER BY playerID
+			""";
+
+	private static final String SQL_EXISTS_PLAYER_NAME = """
+			SELECT COUNT(*)
+			FROM player
+			WHERE player_name = ?
+			""";
+
+	private static final String SQL_COUNT_PLAYERS = """
+			SELECT COUNT(*)
+			FROM player
+			""";
+
+	private static final String SQL_USE_GOLD = """
+			UPDATE player
+			SET gold = gold - ?
+			WHERE playerID = ?
+			AND gold >= ?
+			""";
+
+	private static final String SQL_SELECT_GOLD = """
+			SELECT gold
+			FROM player
+			WHERE playerID = ?
+			""";
+
+	private static final String SQL_ADD_GOLD = """
+			UPDATE player
+			SET gold = gold + ?
+			WHERE playerID = ?
+			""";
+
+	private static final String SQL_UPDATE_SKILL = """
+			UPDATE player
+			SET skillID = ?
+			WHERE playerID = ?
+			""";
+
+	private static final String SQL_FIND_BATTLE_PLAYERS_WITH_SEARCH = """
+			SELECT
+				playerID,
+				player_name,
+				password,
+				skillID,
+				gold
+			FROM player
+			WHERE playerID <> ?
+			AND (
+				? IS NULL
+				OR ? = ''
+				OR player_name LIKE ?
+			)
+			ORDER BY playerID
+			OFFSET ? ROWS
+			FETCH NEXT ? ROWS ONLY
+			""";
+
+	private static final String SQL_COUNT_BATTLE_PLAYERS_WITH_SEARCH = """
+			SELECT COUNT(*) AS playerCount
+			FROM player
+			WHERE playerID <> ?
+			AND (
+				? IS NULL
+				OR ? = ''
+				OR player_name LIKE ?
+			)
+			""";
+
 	public Player login(
 			String inputedName,
 			String inputedPassword) {
 
-		Player player = null;
-
-		try (Connection conn = DBManagerSSS.getConnection()) {
-
-			String sql = """
-					SELECT *
-					FROM player
-					WHERE player_name = ?
-					AND password = ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_LOGIN)) {
 
 			pStmt.setString(1, inputedName);
 			pStmt.setString(2, inputedPassword);
 
-			ResultSet rs = pStmt.executeQuery();
-
-			if (rs.next()) {
-
-				player = new Player(
-						rs.getInt("playerID"),
-						rs.getString("player_name"),
-						rs.getString("password"),
-						rs.getInt("skillID"),
-						rs.getInt("gold"));
+			try (ResultSet rs = pStmt.executeQuery()) {
+				if (rs.next()) {
+					return mapPlayer(rs);
+				}
 			}
 
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
-		return player;
+		return null;
 	}
 
 	public void update(
@@ -55,16 +145,8 @@ public class PlayerDAO {
 			String playerName,
 			String password) {
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
-
-			String sql = """
-					UPDATE player
-					SET player_name = ?,
-					    password = ?
-					WHERE playerID = ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_UPDATE_PLAYER)) {
 
 			pStmt.setString(1, playerName);
 			pStmt.setString(2, password);
@@ -79,30 +161,12 @@ public class PlayerDAO {
 
 	public void insert(Player player) {
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_INSERT_PLAYER)) {
 
-			String sql = """
-					INSERT INTO player(
-						player_name,
-						password,
-						skillID
-					)
-					VALUES (?, ?, ?)
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			pStmt.setString(
-					1,
-					player.getPlayerName());
-
-			pStmt.setString(
-					2,
-					player.getPassword());
-
-			pStmt.setInt(
-					3,
-					player.getSkillId());
+			pStmt.setString(1, player.getPlayerName());
+			pStmt.setString(2, player.getPassword());
+			pStmt.setInt(3, player.getSkillId());
 
 			pStmt.executeUpdate();
 
@@ -111,73 +175,39 @@ public class PlayerDAO {
 		}
 	}
 
-	public Player findById(int playerID) {
+	public Player findById(int playerId) {
 
-		Player player = null;
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_FIND_BY_ID)) {
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
+			pStmt.setInt(1, playerId);
 
-			String sql = """
-					SELECT *
-					FROM player
-					WHERE playerID = ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			pStmt.setInt(1, playerID);
-
-			ResultSet rs = pStmt.executeQuery();
-
-			if (rs.next()) {
-
-				player = new Player(
-						rs.getInt("playerID"),
-						rs.getString("player_name"),
-						rs.getString("password"),
-						rs.getInt("skillID"),
-						rs.getInt("gold"));
+			try (ResultSet rs = pStmt.executeQuery()) {
+				if (rs.next()) {
+					return mapPlayer(rs);
+				}
 			}
 
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
-		return player;
+		return null;
 	}
 
-	public List<Player> findBattlePlayers(
-			int loginPlayerId) {
+	public List<Player> findBattlePlayers(int loginPlayerId) {
 
 		List<Player> playerList = new ArrayList<>();
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_FIND_BATTLE_PLAYERS)) {
 
-			String sql = """
-					SELECT *
-					FROM player
-					WHERE playerID <> ?
-					ORDER BY playerID
-					""";
+			pStmt.setInt(1, loginPlayerId);
 
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			pStmt.setInt(
-					1,
-					loginPlayerId);
-
-			ResultSet rs = pStmt.executeQuery();
-
-			while (rs.next()) {
-
-				Player player = new Player(
-						rs.getInt("playerID"),
-						rs.getString("player_name"),
-						rs.getString("password"),
-						rs.getInt("skillID"),
-						rs.getInt("gold"));
-
-				playerList.add(player);
+			try (ResultSet rs = pStmt.executeQuery()) {
+				while (rs.next()) {
+					playerList.add(mapPlayer(rs));
+				}
 			}
 
 		} catch (Exception e) {
@@ -187,27 +217,15 @@ public class PlayerDAO {
 		return playerList;
 	}
 
-	public boolean existsPlayerName(
-			String playerName) {
+	public boolean existsPlayerName(String playerName) {
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_EXISTS_PLAYER_NAME)) {
 
-			String sql = """
-					SELECT COUNT(*)
-					FROM player
-					WHERE player_name = ?
-					""";
+			pStmt.setString(1, playerName);
 
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			pStmt.setString(
-					1,
-					playerName);
-
-			ResultSet rs = pStmt.executeQuery();
-
-			if (rs.next()) {
-				return rs.getInt(1) > 0;
+			try (ResultSet rs = pStmt.executeQuery()) {
+				return rs.next() && rs.getInt(1) > 0;
 			}
 
 		} catch (Exception e) {
@@ -219,51 +237,34 @@ public class PlayerDAO {
 
 	public int getPlayerCount() {
 
-		int count = 0;
-
-		try (Connection conn = DBManagerSSS.getConnection()) {
-
-			String sql = """
-					SELECT COUNT(*)
-					FROM player
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			ResultSet rs = pStmt.executeQuery();
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_COUNT_PLAYERS);
+				ResultSet rs = pStmt.executeQuery()) {
 
 			if (rs.next()) {
-				count = rs.getInt(1);
+				return rs.getInt(1);
 			}
 
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
-		return count;
+		return 0;
 	}
 
 	public boolean useGold(
-			int playerID,
+			int playerId,
 			int amount) {
-		
-		if(amount <= 0) {
-		    return false;
+
+		if (amount <= 0) {
+			return false;
 		}
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
-
-			String sql = """
-					UPDATE player
-					SET gold = gold - ?
-					WHERE playerID = ?
-					AND gold >= ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_USE_GOLD)) {
 
 			pStmt.setInt(1, amount);
-			pStmt.setInt(2, playerID);
+			pStmt.setInt(2, playerId);
 			pStmt.setInt(3, amount);
 
 			return pStmt.executeUpdate() > 0;
@@ -275,55 +276,39 @@ public class PlayerDAO {
 		return false;
 	}
 
-	public int getGold(int playerID) {
+	public int getGold(int playerId) {
 
-		int gold = 0;
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_SELECT_GOLD)) {
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
+			pStmt.setInt(1, playerId);
 
-			String sql = """
-					SELECT gold
-					FROM player
-					WHERE playerID = ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
-
-			pStmt.setInt(1, playerID);
-
-			ResultSet rs = pStmt.executeQuery();
-
-			if (rs.next()) {
-				gold = rs.getInt("gold");
+			try (ResultSet rs = pStmt.executeQuery()) {
+				if (rs.next()) {
+					return rs.getInt("gold");
+				}
 			}
 
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
-		return gold;
+		return 0;
 	}
 
 	public boolean addGold(
-			int playerID,
+			int playerId,
 			int amount) {
-		
-		if(amount <= 0) {
-		    return false;
+
+		if (amount <= 0) {
+			return false;
 		}
 
-		try (Connection conn = DBManagerSSS.getConnection()) {
-
-			String sql = """
-					UPDATE player
-					SET gold = gold + ?
-					WHERE playerID = ?
-					""";
-
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_ADD_GOLD)) {
 
 			pStmt.setInt(1, amount);
-			pStmt.setInt(2, playerID);
+			pStmt.setInt(2, playerId);
 
 			return pStmt.executeUpdate() > 0;
 
@@ -333,140 +318,140 @@ public class PlayerDAO {
 
 		return false;
 	}
-	
-	//スキル変更
-	public boolean updateSkill(int playerId, int skillId) {
 
-	    String sql =
-	            "UPDATE player "
-	          + "SET skillID = ? "
-	          + "WHERE playerID = ?";
+	public boolean updateSkill(
+			int playerId,
+			int skillId) {
 
-	    try (
-	            Connection con = DBManagerSSS.getConnection();
-	            PreparedStatement pstmt = con.prepareStatement(sql)) {
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_UPDATE_SKILL)) {
 
-	        pstmt.setInt(1, skillId);
-	        pstmt.setInt(2, playerId);
+			pStmt.setInt(1, skillId);
+			pStmt.setInt(2, playerId);
 
-	        int result = pstmt.executeUpdate();
+			return pStmt.executeUpdate() == 1;
 
-	        return result == 1;
-
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        return false;
-	    }
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
+		}
 	}
-	
+
 	public List<Player> findBattlePlayers(
-	        int loginPlayerId,
-	        String playerName,
-	        int page,
-	        int limit) {
+			int loginPlayerId,
+			String playerName,
+			int page,
+			int limit) {
 
-	    List<Player> playerList = new ArrayList<>();
+		List<Player> playerList = new ArrayList<>();
 
-	    if (page < 1) {
-	        page = 1;
-	    }
+		int safePage = normalizePage(page);
+		int safeLimit = normalizeLimit(limit);
+		int offset = calculateOffset(
+				safePage,
+				safeLimit);
 
-	    if (limit < 1) {
-	        limit = 10;
-	    }
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_FIND_BATTLE_PLAYERS_WITH_SEARCH)) {
 
-	    int offset = (page - 1) * limit;
+			setBattlePlayersSearchParameters(
+					pStmt,
+					loginPlayerId,
+					playerName,
+					offset,
+					safeLimit);
 
-	    try (Connection conn = DBManagerSSS.getConnection()) {
+			try (ResultSet rs = pStmt.executeQuery()) {
+				while (rs.next()) {
+					playerList.add(mapPlayer(rs));
+				}
+			}
 
-	        String sql = """
-	                SELECT
-	                    playerID,
-	                    player_name,
-	                    password,
-	                    skillID,
-	                    gold
-	                FROM player
-	                WHERE playerID <> ?
-	                AND (
-	                    ? IS NULL
-	                    OR ? = ''
-	                    OR player_name LIKE ?
-	                )
-	                ORDER BY playerID
-	                OFFSET ? ROWS
-	                FETCH NEXT ? ROWS ONLY
-	                """;
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 
-	        PreparedStatement pStmt = conn.prepareStatement(sql);
-
-	        pStmt.setInt(1, loginPlayerId);
-
-	        pStmt.setString(2, playerName);
-	        pStmt.setString(3, playerName);
-	        pStmt.setString(4, "%" + playerName + "%");
-
-	        pStmt.setInt(5, offset);
-	        pStmt.setInt(6, limit);
-
-	        ResultSet rs = pStmt.executeQuery();
-
-	        while (rs.next()) {
-
-	            Player player = new Player(
-	                    rs.getInt("playerID"),
-	                    rs.getString("player_name"),
-	                    rs.getString("password"),
-	                    rs.getInt("skillID"),
-	                    rs.getInt("gold"));
-
-	            playerList.add(player);
-	        }
-
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	    }
-
-	    return playerList;
+		return playerList;
 	}
-	
+
 	public int countBattlePlayers(
-	        int loginPlayerId,
-	        String playerName) {
+			int loginPlayerId,
+			String playerName) {
 
-	    int count = 0;
+		try (Connection conn = DBManagerSSS.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(SQL_COUNT_BATTLE_PLAYERS_WITH_SEARCH)) {
 
-	    try (Connection conn = DBManagerSSS.getConnection()) {
+			pStmt.setInt(1, loginPlayerId);
+			pStmt.setString(2, playerName);
+			pStmt.setString(3, playerName);
+			pStmt.setString(4, toLikeKeyword(playerName));
 
-	        String sql = """
-	                SELECT COUNT(*) AS playerCount
-	                FROM player
-	                WHERE playerID <> ?
-	                AND (
-	                    ? IS NULL
-	                    OR ? = ''
-	                    OR player_name LIKE ?
-	                )
-	                """;
+			try (ResultSet rs = pStmt.executeQuery()) {
+				if (rs.next()) {
+					return rs.getInt("playerCount");
+				}
+			}
 
-	        PreparedStatement pStmt = conn.prepareStatement(sql);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 
-	        pStmt.setInt(1, loginPlayerId);
+		return 0;
+	}
 
-	        pStmt.setString(2, playerName);
-	        pStmt.setString(3, playerName);
-	        pStmt.setString(4, "%" + playerName + "%");
+	private Player mapPlayer(ResultSet rs) throws SQLException {
 
-	        ResultSet rs = pStmt.executeQuery();
+		return new Player(
+				rs.getInt("playerID"),
+				rs.getString("player_name"),
+				rs.getString("password"),
+				rs.getInt("skillID"),
+				rs.getInt("gold"));
+	}
 
-	        if (rs.next()) {
-	            count = rs.getInt("playerCount");
-	        }
+	private int normalizePage(int page) {
 
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	    }
+		if (page < 1) {
+			return DEFAULT_PAGE;
+		}
 
-	    return count;
+		return page;
+	}
+
+	private int normalizeLimit(int limit) {
+
+		if (limit < 1) {
+			return DEFAULT_LIMIT;
+		}
+
+		return limit;
+	}
+
+	private int calculateOffset(
+			int page,
+			int limit) {
+
+		return (page - 1) * limit;
+	}
+
+	private void setBattlePlayersSearchParameters(
+			PreparedStatement pStmt,
+			int loginPlayerId,
+			String playerName,
+			int offset,
+			int limit)
+			throws SQLException {
+
+		pStmt.setInt(1, loginPlayerId);
+		pStmt.setString(2, playerName);
+		pStmt.setString(3, playerName);
+		pStmt.setString(4, toLikeKeyword(playerName));
+		pStmt.setInt(5, offset);
+		pStmt.setInt(6, limit);
+	}
+
+	private String toLikeKeyword(String keyword) {
+
+		return "%" + keyword + "%";
 	}
 }

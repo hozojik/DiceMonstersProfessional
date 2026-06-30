@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ taglib prefix="c" uri="jakarta.tags.core"%>
 
 <!DOCTYPE html>
 <html>
@@ -59,9 +59,9 @@
 
 					<div class="monster-info">
 						<p class="monster-name">
-							${battleSession.playerMonster.monster.monsterName}</p>
+							<c:out value="${battleSession.playerMonster.monster.monsterName}"/></p>
 
-						<p>Lv. ${battleSession.playerMonster.monster.level}</p>
+						<p>Lv. <c:out value="${battleSession.playerMonster.monster.level}"/></p>
 
 						<div class="hp-bar">
 							<div class="hp-fill"
@@ -69,8 +69,8 @@
 							</div>
 						</div>
 
-						<p>HP ${battleSession.playerMonster.hp} /
-							${battleSession.playerMonster.maxHp}</p>
+						<p>HP <c:out value="${battleSession.playerMonster.hp}"/> /
+							<c:out value="${battleSession.playerMonster.maxHp}"/></p>
 					</div>
 
 				</div>
@@ -88,13 +88,13 @@
 								<div class="reward-box">
 									<div class="reward-label">EXP</div>
 									<div class="reward-value">
-										+${battleSession.battleResult.exp}</div>
+										+<c:out value="${battleSession.battleResult.exp}"/></div>
 								</div>
 
 								<div class="reward-box">
 									<div class="reward-label">GOLD</div>
 									<div class="reward-value">
-										+${battleSession.battleResult.gold}G</div>
+										+<c:out value="${battleSession.battleResult.gold}"/>G</div>
 								</div>
 
 							</div>
@@ -105,8 +105,8 @@
 									<div class="levelup-title">✨ レベルアップ！ ✨</div>
 
 									<div class="levelup-text">
-										Lv.${battleSession.battleResult.beforeLevel} →
-										Lv.${battleSession.battleResult.afterLevel}</div>
+										Lv.<c:out value="${battleSession.battleResult.beforeLevel}"/> →
+										Lv.<c:out value="${battleSession.battleResult.afterLevel}"/></div>
 								</div>
 							</c:if>
 
@@ -123,7 +123,7 @@
 										<ul>
 											<c:forEach var="item"
 												items="${battleSession.battleResult.dropItemList}">
-												<li>🎁 ${item.itemName} × ${item.amount}</li>
+												<li>🎁 <c:out value="${item.itemName}"/> × <c:out value="${item.amount}"/></li>
 											</c:forEach>
 										</ul>
 									</c:otherwise>
@@ -160,9 +160,9 @@
 
 					<div class="monster-info">
 						<p class="monster-name">
-							${battleSession.enemyMonster.monster.monsterName}</p>
+							<c:out value="${battleSession.enemyMonster.monster.monsterName}"/></p>
 
-						<p>Lv. ${battleSession.enemyMonster.monster.level}</p>
+						<p>Lv. <c:out value="${battleSession.enemyMonster.monster.level}"/></p>
 
 						<div class="hp-bar">
 							<div class="hp-fill"
@@ -170,8 +170,8 @@
 							</div>
 						</div>
 
-						<p>HP ${battleSession.enemyMonster.hp} /
-							${battleSession.enemyMonster.maxHp}</p>
+						<p>HP <c:out value="${battleSession.enemyMonster.hp}"/> /
+							<c:out value="${battleSession.enemyMonster.maxHp}"/></p>
 					</div>
 
 				</div>
